@@ -18,7 +18,7 @@ if dest.exists():
         raise ValueError("Refusing to clean an output directory outside the repository")
     shutil.rmtree(dest)
 dest.mkdir(exist_ok=True)
-for name in ("index.html", "floating.css", "reference-tokens.css", "archive.js", "paper.js", "section-scroll.js", "detail-transition.js", "collection-snap.js", "floating.js", "data.js", ".nojekyll", "assets/inter.ttf", "assets/Inter-OFL.txt"):
+for name in ("index.html", "floating.css", "reference-tokens.css", "archive.js", "paper.js", "section-scroll.js", "detail-transition.js", "collection-snap.js", "floating.js", "data.js", "killer-beach-logo.png", ".nojekyll", "assets/inter.ttf", "assets/Inter-OFL.txt"):
     out = dest / name
     out.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(root / name, out)
