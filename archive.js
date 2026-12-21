@@ -453,3 +453,12 @@ fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`)
  if(!rows.length){box.innerHTML='<p class="request-empty">まだリクエストはありません。</p>';return;}
  box.innerHTML=rows.reverse().map(r=>`<article class="request-card"><div class="object-meta"><span>${escapeHTML(r[3]||'リクエスト')}</span><span>${escapeHTML(String(r[0]).slice(0,10))}</span></div><h4>${escapeHTML(r[1])}</h4>${r[2]?`<p class="request-creator">${escapeHTML(r[2])}</p>`:''}${r[4]?`<p class="request-note">${escapeHTML(r[4])}</p>`:''}</article>`).join('');
 }).catch(()=>{box.innerHTML='<p class="request-empty">読み込めませんでした。</p>';});})();
+
+// request page open/close
+(()=>{const page=document.querySelector('#request-page');if(!page)return;
+const open=()=>{const d=document.querySelector('#site-menu-dialog');if(d&&d.open)d.close();page.hidden=false;document.body.classList.add('request-open');};
+const close=()=>{page.hidden=true;document.body.classList.remove('request-open');};
+document.querySelector('#request-link')?.addEventListener('click',open);
+document.querySelector('#request-top')?.addEventListener('click',open);
+document.querySelector('#request-back')?.addEventListener('click',close);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden)close();});})();
