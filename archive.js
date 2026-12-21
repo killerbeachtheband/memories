@@ -20,7 +20,7 @@ const activeFilters=new Set();
 let activeMember='all';
 const activeRatings=new Set();
 let collectionScope='both';
-const filterHelp={collection:'All records except the Formative picks.',formative:'The records that influenced us most.',both:'All records, including the Formative picks.',goat:'GOAT marks all-time favourites.'};
+const filterHelp={collection:'All records except the Formative picks.',formative:'The records that influenced us most.',both:'All records, including the Formative picks.'};
 let displayLimit=12;
 // Formative is an explicit checkbox in the log sheet, independent of all dates.
 function isFormative(e){
@@ -32,7 +32,6 @@ function matchesCollectionFilter(e,selected=activeFilters,scope=collectionScope)
 function matchesRating(e,selected=activeRatings){
  if(!selected.size)return typeof e.rating==='number';
  if(typeof e.rating!=='number')return selected.has('unrated');
- if(selected.has('goat')&&e.hallOfFame)return true;
  return typeof e.rating==='number'&&selected.has(`score-${e.rating}`);
 }
 function updateRatingButtons(){
@@ -41,12 +40,11 @@ function updateRatingButtons(){
   const selected=activeRatings.has(b.dataset.rating);b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));
  });
  const summary=panel.querySelector('#rating-summary');
- if(summary)summary.textContent=activeRatings.size?[...activeRatings].map(v=>v==='goat'?'GOAT':v==='unrated'?'Unrated':v.slice(6)).join(', '):'Rated';
+ if(summary)summary.textContent=activeRatings.size?[...activeRatings].map(v=>v==='unrated'?'Unrated':v.slice(6)).join(', '):'Rated';
  const clear=panel.querySelector('#rating-clear');if(clear)clear.hidden=!activeRatings.size;
 }
 function initRatingFilters(){
  const panel=document.querySelector('#rating-filters');if(!panel)return;
- const help=panel.querySelector('#goat-help');if(help)help.textContent=filterHelp.goat;
  panel.querySelector('[data-rating-group="score"] .rating-options').innerHTML=Array.from({length:11},(_,i)=>10-i).map(n=>`<button class="rating-filter" data-rating="score-${n}" aria-pressed="false" aria-label="${n} out of 10">${n}</button>`).join('');
  panel.addEventListener('click',event=>{
   if(event.target.closest('#rating-clear')){activeRatings.clear();displayLimit=12;updateFilterButtons();updateRatingButtons();render();return;}
@@ -186,7 +184,7 @@ function updateFilterButtons(){
 function cardMarkup(e){
  const date=collectionDate(e);
  if(document.documentElement.dataset.edition==='floating')return `<article class="object-card"><button class="object-open" data-entry="${e.id}" aria-label="Read the note: ${escapeHTML(e.title)}"><span class="object-index">${pad(entries.indexOf(e)+1)}</span>${coverMarkup(e)}<span class="object-caption"><span class="object-title"${isJapanese(e.title)?' lang="ja"':''}>${escapeHTML(e.title)}</span><span class="object-label">${e.label}${e.member?` · ${escapeHTML(e.member)}`:''}</span><span class="object-rating">${escapeHTML(ratingText(e))}</span></span><span class="hover-label" aria-hidden="true">Open ↗</span></button></article>`;
- return `<article class="object-card"><button class="object-open" data-entry="${e.id}" aria-label="Read the note: ${escapeHTML(e.title)}">${coverMarkup(e)}<div class="card-content"><div class="object-meta"><span>${e.label}</span><span>${date?`${(e.dateLabel||'').replace(/ ON$/,'')||(e.source==='music'?'RELEASED':'EXPERIENCED')} ${formatDate(date)}`:'UNDATED'}</span></div><h3 class="object-title${isJapanese(e.title)?' jp':''}"${isJapanese(e.title)?' lang="ja"':''}>${escapeHTML(e.title)}</h3><p class="object-creator">${escapeHTML(e.creator||'Creator unrecorded')}</p><p class="card-excerpt${e.note?'':' is-empty'}"${isJapanese(e.note)?' lang="ja"':''}>${escapeHTML(e.note||'No note.')}</p><div class="object-bottom"><span class="card-rating${e.hallOfFame?' is-favorite':''}">${e.hallOfFame?'◇ ':''}${escapeHTML(ratingText(e))}${e.hallOfFame&&e.source==='music'?' · GOAT':''}</span><span class="card-read">Read note <span class="card-arrow" aria-hidden="true">↗</span></span></div></div></button></article>`;
+ return `<article class="object-card"><button class="object-open" data-entry="${e.id}" aria-label="Read the note: ${escapeHTML(e.title)}">${coverMarkup(e)}<div class="card-content"><div class="object-meta"><span>${e.label}</span><span>${date?`${(e.dateLabel||'').replace(/ ON$/,'')||(e.source==='music'?'RELEASED':'EXPERIENCED')} ${formatDate(date)}`:'UNDATED'}</span></div><h3 class="object-title${isJapanese(e.title)?' jp':''}"${isJapanese(e.title)?' lang="ja"':''}>${escapeHTML(e.title)}</h3><p class="object-creator">${escapeHTML(e.creator||'Creator unrecorded')}</p><p class="card-excerpt${e.note?'':' is-empty'}"${isJapanese(e.note)?' lang="ja"':''}>${escapeHTML(e.note||'No note.')}</p><div class="object-bottom"><span class="card-rating">${escapeHTML(ratingText(e))}</span><span class="card-read">Read note <span class="card-arrow" aria-hidden="true">↗</span></span></div></div></button></article>`;
 }
 function render(append=false,focusAdded=false){
  if(!append)document.querySelector('#load-status').textContent='';
@@ -376,10 +374,6 @@ if(detailDialog){
  addEventListener('resize',()=>positionSwipeHint());
 }
 function renderFavorites(){
- if(!document.querySelector('.favorite-grid'))return;
- const favorites=entries.filter(e=>e.hallOfFame);
- document.querySelector('.favorite-grid').innerHTML=favorites.map((e,i)=>`<button class="favorite" data-entry="${e.id}" aria-label="Hall of fame: ${escapeHTML(e.title)}"><span class="favorite-number">${['I.','II.','III.','IV.'][i]||i+1}</span><div class="round-art ${e.cover?'':'round-fallback'}">${e.cover?`<img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)} — cover artwork" loading="lazy">`:`<span>${escapeHTML(e.originalTitle||e.title)}</span>`}</div><span class="favorite-kind">${e.label} / ${e.source==='music'?'GOAT':'ALL-TIME BEST'}</span><h3 class="${isJapanese(e.title)?'jp':''}">${escapeHTML(e.title)}</h3><span class="favorite-link">${escapeHTML(ratingText(e))} <span aria-hidden="true">↗</span></span></button>`).join('');
- document.querySelector('#favorites-count').textContent=`${pad(favorites.length)} PERSONAL FAVORITES`;
 }
 function onFilterClick(event){
  const b=event.target.closest('[data-filter]');if(!b)return;
@@ -441,3 +435,10 @@ if(topButton){
 }
 document.querySelectorAll('[data-snapshot-date]').forEach(item=>item.textContent=ARCHIVE.snapshotDate);
 if(document.querySelector('#archive-total'))document.querySelector('#archive-total').textContent=`${pad(entries.length)} OBJECTS / 02 COLLECTIONS`;
+
+// site menu (hamburger)
+(()=>{const btn=document.querySelector('#site-menu-open'),dlg=document.querySelector('#site-menu-dialog');if(!btn||!dlg)return;
+btn.addEventListener('click',()=>{dlg.showModal();btn.setAttribute('aria-expanded','true');});
+dlg.querySelector('.dialog-close').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
+dlg.addEventListener('close',()=>btn.setAttribute('aria-expanded','false'));})();

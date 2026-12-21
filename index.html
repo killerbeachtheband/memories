@@ -14,6 +14,15 @@
  <a href="#collection" class="skip">Skip to collection</a>
  <h1 class="sr-only">Memories — Killer Beach</h1>
  <nav class="central-nav" aria-label="Main navigation"><span class="wordmark"><span class="wordmark-window"><span class="wordmark-rotor"><a href="#top" class="wordmark-face" aria-label="Memories - back to top">Memories</a><a href="https://www.instagram.com/killerbeach_theband/" class="wordmark-face wordmark-face-alt" target="_blank" rel="noopener noreferrer" aria-label="Killer Beach - Instagram @killerbeach_theband (opens in a new tab)">by Killer Beach</a></span></span></span><span class="status-pip" aria-hidden="true"></span><button class="menu-trigger" id="menu-open" aria-haspopup="dialog" aria-controls="menu-dialog" aria-expanded="false">Menu <span aria-hidden="true">+</span></button><div class="collection-layout" role="group" aria-label="Collection layout" hidden><button id="view-objects" aria-label="Objects view" title="Objects" aria-controls="collection-grid" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx=".6"/><rect x="12" y="3" width="5" height="5" rx=".6"/><rect x="3" y="12" width="5" height="5" rx=".6"/><rect x="12" y="12" width="5" height="5" rx=".6"/></svg></button><button id="view-index" aria-label="Index view" title="Index" aria-controls="collection-grid" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button></div></nav>
+ <button id="site-menu-open" class="site-menu-open" aria-haspopup="dialog" aria-controls="site-menu-dialog" aria-expanded="false" aria-label="サイトメニューを開く"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 1h20M1 8h20M1 15h20"/></svg></button>
+ <dialog id="site-menu-dialog" class="site-menu-dialog" aria-label="サイトメニュー">
+  <div class="panel-heading"><h2>Memories</h2><button class="dialog-close" aria-label="メニューを閉じる">Close ×</button></div>
+  <nav class="site-menu-links" aria-label="サイトリンク">
+   <a href="https://killerbeach.bitfan.id/" target="_blank" rel="noopener noreferrer">ホームページ <span aria-hidden="true">↗</span></a>
+   <a id="request-link" href="https://forms.gle/1cz1cCfH3Bu5wpGP8" target="_blank" rel="noopener noreferrer">リクエスト <span aria-hidden="true">↗</span></a>
+  </nav>
+  <p class="site-menu-note">レビューしてほしい作品のリクエストは匿名で投稿できます。</p>
+ </dialog>
  <main id="top">
   <section class="object-stage" aria-label="Selected works">
    <div id="stage-objects"></div>
@@ -40,8 +49,7 @@
   <div id="category-filters" class="filters" role="group" aria-label="Filter by medium"></div>
   <details id="rating-filters" class="rating-filters">
    <summary>Rating · <span id="rating-summary">Rated</span></summary>
-   <div class="rating-options" role="group" aria-label="Special ratings"><button class="rating-filter" data-rating="goat" aria-pressed="false" aria-describedby="goat-help">GOAT</button><button class="rating-filter" data-rating="unrated" aria-pressed="false">Unrated</button></div>
-   <p id="goat-help" class="filter-help"></p>
+   <div class="rating-options" role="group" aria-label="Special ratings"><button class="rating-filter" data-rating="unrated" aria-pressed="false">Unrated</button></div>
    <div class="rating-group" data-rating-group="score"><h4>Score · / 10</h4><div class="rating-options" role="group" aria-label="Scores out of ten"></div></div>
    <button id="rating-clear" class="neutral-link" hidden>Clear rating</button>
   </details>
