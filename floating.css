@@ -428,3 +428,12 @@ html.section-sliding,html.collection-settling{scroll-behavior:auto!important}
 .site-menu-links a{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:9999px;background:var(--plate);color:var(--ink);text-decoration:none;font-size:16px}
 .site-menu-links a:hover{background:var(--lime)}
 .site-menu-note{margin-top:18px;font-size:12px;line-height:1.6}
+.request-top{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:30;height:46px;padding:0 20px;border-radius:9999px;background:var(--ink);color:var(--white);display:flex;align-items:center;text-decoration:none;font-size:14px}
+.request-top:hover{background:var(--lime);color:var(--ink)}
+.request-list-title{margin:26px 0 12px;font-size:14px}
+.request-list{max-height:46dvh;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.request-card{background:var(--white);border:1px solid var(--plate);border-radius:18px;padding:14px 16px}
+.request-card h4{margin:6px 0 2px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.request-creator{font-size:12px;margin:0}
+.request-note{font-size:14px;line-height:1.6;margin:8px 0 0;overflow-wrap:anywhere}
+.request-empty{font-size:14px;padding:8px 0}

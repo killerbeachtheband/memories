@@ -442,3 +442,14 @@ btn.addEventListener('click',()=>{dlg.showModal();btn.setAttribute('aria-expande
 dlg.querySelector('.dialog-close').addEventListener('click',()=>dlg.close());
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
 dlg.addEventListener('close',()=>btn.setAttribute('aria-expanded','false'));})();
+
+// request list (anonymous form responses, published sheet)
+(()=>{const box=document.querySelector('#request-list');if(!box)return;
+const SHEET_ID='16Rh2NrxfmdW1OxxpOysF7tJ8h5jXgdgT7ClIRESi43A';
+fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`)
+.then(r=>r.text()).then(txt=>{
+ const json=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+ const rows=(json.table.rows||[]).map(r=>(r.c||[]).map(c=>c?(c.f||c.v||''):'')).filter(r=>r[1]);
+ if(!rows.length){box.innerHTML='<p class="request-empty">まだリクエストはありません。</p>';return;}
+ box.innerHTML=rows.reverse().map(r=>`<article class="request-card"><div class="object-meta"><span>${escapeHTML(r[3]||'リクエスト')}</span><span>${escapeHTML(String(r[0]).slice(0,10))}</span></div><h4>${escapeHTML(r[1])}</h4>${r[2]?`<p class="request-creator">${escapeHTML(r[2])}</p>`:''}${r[4]?`<p class="request-note">${escapeHTML(r[4])}</p>`:''}</article>`).join('');
+}).catch(()=>{box.innerHTML='<p class="request-empty">読み込めませんでした。</p>';});})();
