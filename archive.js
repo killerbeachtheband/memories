@@ -447,7 +447,7 @@ bd.addEventListener('click',close);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('open'))close();});})();
 
 // request list (anonymous form responses, published sheet)
-(()=>{const box=document.querySelector('#request-list');if(!box)return;
+(()=>{const boxes=[document.querySelector('#request-list'),document.querySelector('#drawer-request-list')].filter(Boolean);if(!boxes.length)return;const box={set innerHTML(v){boxes.forEach(b=>b.innerHTML=v);}};
 const SHEET_ID='16Rh2NrxfmdW1OxxpOysF7tJ8h5jXgdgT7ClIRESi43A';
 window.__loadRequests=()=>fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&t=${Date.now()}`)
 .then(r=>r.text()).then(txt=>{
