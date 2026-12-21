@@ -475,3 +475,9 @@ body.menu-open,body.request-open{overflow:hidden}
 .request-card{background:#fff;color:#1A1713}
 .site-menu-backdrop,.request-page{touch-action:none;overscroll-behavior:none}
 .site-menu-drawer,.request-card-wrap{overscroll-behavior:contain}
+.request-form{display:flex;flex-direction:column;gap:14px;margin-top:4px}
+.request-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;letter-spacing:.1em;opacity:.85}
+.request-form input,.request-form select,.request-form textarea{font:inherit;font-size:14px;letter-spacing:0;padding:11px 14px;border:1px solid rgba(26,23,19,.18);border-radius:12px;background:#fff;color:#1A1713;width:100%;box-sizing:border-box}
+.request-form .request-submit{border:0;cursor:pointer;align-self:flex-start}
+.request-form .request-submit:disabled{opacity:.5}
+.request-form-status{font-size:12.5px;margin:0;min-height:1em}

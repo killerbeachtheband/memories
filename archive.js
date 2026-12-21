@@ -438,8 +438,8 @@ if(document.querySelector('#archive-total'))document.querySelector('#archive-tot
 
 // site menu (hamburger)
 (()=>{const btn=document.querySelector('#site-menu-open'),drawer=document.querySelector('#site-menu-dialog'),bd=document.querySelector('#site-menu-backdrop');if(!btn||!drawer||!bd)return;
-const open=()=>{bd.hidden=false;requestAnimationFrame(()=>{drawer.classList.add('open');bd.classList.add('open');});drawer.setAttribute('aria-hidden','false');btn.setAttribute('aria-expanded','true');document.body.classList.add('menu-open');};
-const close=()=>{drawer.classList.remove('open');bd.classList.remove('open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');document.body.classList.remove('menu-open');setTimeout(()=>{bd.hidden=true;},350);};
+const open=()=>{bd.hidden=false;requestAnimationFrame(()=>{drawer.classList.add('open');bd.classList.add('open');});drawer.setAttribute('aria-hidden','false');btn.setAttribute('aria-expanded','true');document.body.classList.add('menu-open');if(window.__lockScroll)window.__lockScroll();};
+const close=()=>{drawer.classList.remove('open');bd.classList.remove('open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');document.body.classList.remove('menu-open');if(window.__unlockScroll)window.__unlockScroll();setTimeout(()=>{bd.hidden=true;},350);};
 window.__closeSiteMenu=close;
 btn.addEventListener('click',open);
 drawer.querySelector('.dialog-close').addEventListener('click',close);
@@ -449,20 +449,42 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.co
 // request list (anonymous form responses, published sheet)
 (()=>{const box=document.querySelector('#request-list');if(!box)return;
 const SHEET_ID='16Rh2NrxfmdW1OxxpOysF7tJ8h5jXgdgT7ClIRESi43A';
-fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`)
+window.__loadRequests=()=>fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&t=${Date.now()}`)
 .then(r=>r.text()).then(txt=>{
  const json=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
  const rows=(json.table.rows||[]).map(r=>(r.c||[]).map(c=>c?(c.f||c.v||''):'')).filter(r=>r[1]);
  if(!rows.length){box.innerHTML='<p class="request-empty">まだリクエストはありません。</p>';return;}
  box.innerHTML=rows.reverse().map(r=>`<article class="request-card"><div class="object-meta"><span>${escapeHTML(r[3]||'リクエスト')}</span><span>${escapeHTML(String(r[0]).slice(0,10))}</span></div><h4>${escapeHTML(r[1])}</h4>${r[2]?`<p class="request-creator">${escapeHTML(r[2])}</p>`:''}${r[4]?`<p class="request-note">${escapeHTML(r[4])}</p>`:''}</article>`).join('');
-}).catch(()=>{box.innerHTML='<p class="request-empty">読み込めませんでした。</p>';});})();
+}).catch(()=>{box.innerHTML='<p class="request-empty">読み込めませんでした。</p>';});window.__loadRequests();})();
 
 // request page open/close
 (()=>{const page=document.querySelector('#request-page');if(!page)return;
-const open=()=>{if(window.__closeSiteMenu)window.__closeSiteMenu();page.hidden=false;document.body.classList.add('request-open');};
-const close=()=>{page.hidden=true;document.body.classList.remove('request-open');};
+const open=()=>{if(window.__closeSiteMenu)window.__closeSiteMenu();page.hidden=false;document.body.classList.add('request-open');if(window.__lockScroll)window.__lockScroll();};
+const close=()=>{page.hidden=true;document.body.classList.remove('request-open');if(window.__unlockScroll)window.__unlockScroll();};
 document.querySelector('#request-link')?.addEventListener('click',open);
 document.querySelector('#request-top')?.addEventListener('click',open);
 document.querySelector('#request-back')?.addEventListener('click',close);
 page.addEventListener('click',e=>{if(e.target===page)close();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden)close();});})();
+
+// scroll lock + inline request form
+(()=>{let locked=0,savedY=0;
+window.__lockScroll=()=>{if(locked++>0)return;savedY=window.scrollY;document.body.style.position='fixed';document.body.style.top=`-${savedY}px`;document.body.style.left='0';document.body.style.right='0';document.body.style.width='100%';};
+window.__unlockScroll=()=>{if(--locked>0)return;locked=0;document.body.style.position='';document.body.style.top='';document.body.style.left='';document.body.style.right='';document.body.style.width='';window.scrollTo(0,savedY);};
+const block=e=>{if(!e.target.closest('.request-card-wrap,.site-menu-drawer'))e.preventDefault();};
+document.addEventListener('touchmove',e=>{if(document.body.classList.contains('menu-open')||document.body.classList.contains('request-open'))block(e);},{passive:false});
+document.addEventListener('wheel',e=>{if(document.body.classList.contains('menu-open')||document.body.classList.contains('request-open'))block(e);},{passive:false});})();
+(()=>{const form=document.querySelector('#request-form');if(!form)return;
+form.addEventListener('submit',async e=>{e.preventDefault();
+const status=document.querySelector('#request-form-status');const btn=form.querySelector('button[type=submit]');
+const fd=new FormData();
+fd.append('entry.1020203456',form.title.value.trim());
+if(form.creator.value.trim())fd.append('entry.1866488749',form.creator.value.trim());
+if(form.category.value)fd.append('entry.1774727169',form.category.value);
+if(form.note.value.trim())fd.append('entry.1210298231',form.note.value.trim());
+btn.disabled=true;status.textContent='送信中…';
+try{await fetch('https://docs.google.com/forms/d/e/1FAIpQLScU4OlqkGbWOySv8Ej7GceVBOC5BraHeIrUTpXQIrKdsQzEgA/formResponse',{method:'POST',mode:'no-cors',body:fd});
+status.textContent='ありがとうございました。リクエストを受け付けました。';form.reset();
+setTimeout(()=>{if(window.__loadRequests)window.__loadRequests();},4000);
+}catch(_){status.textContent='送信できませんでした。もう一度お試しください。';}
+btn.disabled=false;});})();
