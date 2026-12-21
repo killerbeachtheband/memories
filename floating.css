@@ -492,3 +492,5 @@ body.menu-open,body.request-open{overflow:hidden}
 .site-menu-links a,.site-menu-links button{font-size:13px;letter-spacing:.12em}
 .site-menu-open{background:none;box-shadow:none;backdrop-filter:none;color:#fff;filter:drop-shadow(0 1px 3px rgba(26,23,19,.55)) drop-shadow(0 0 1px rgba(26,23,19,.8))}
 .site-menu-open:active{color:#FF4D00}
+.site-menu-open{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+.site-menu-open:hover{background:transparent!important}
