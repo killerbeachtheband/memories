@@ -461,4 +461,5 @@ const close=()=>{page.hidden=true;document.body.classList.remove('request-open')
 document.querySelector('#request-link')?.addEventListener('click',open);
 document.querySelector('#request-top')?.addEventListener('click',open);
 document.querySelector('#request-back')?.addEventListener('click',close);
+page.addEventListener('click',e=>{if(e.target===page)close();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden)close();});})();
