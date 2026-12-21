@@ -437,11 +437,14 @@ document.querySelectorAll('[data-snapshot-date]').forEach(item=>item.textContent
 if(document.querySelector('#archive-total'))document.querySelector('#archive-total').textContent=`${pad(entries.length)} OBJECTS / 02 COLLECTIONS`;
 
 // site menu (hamburger)
-(()=>{const btn=document.querySelector('#site-menu-open'),dlg=document.querySelector('#site-menu-dialog');if(!btn||!dlg)return;
-btn.addEventListener('click',()=>{dlg.showModal();btn.setAttribute('aria-expanded','true');});
-dlg.querySelector('.dialog-close').addEventListener('click',()=>dlg.close());
-dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
-dlg.addEventListener('close',()=>btn.setAttribute('aria-expanded','false'));})();
+(()=>{const btn=document.querySelector('#site-menu-open'),drawer=document.querySelector('#site-menu-dialog'),bd=document.querySelector('#site-menu-backdrop');if(!btn||!drawer||!bd)return;
+const open=()=>{bd.hidden=false;requestAnimationFrame(()=>{drawer.classList.add('open');bd.classList.add('open');});drawer.setAttribute('aria-hidden','false');btn.setAttribute('aria-expanded','true');document.body.classList.add('menu-open');};
+const close=()=>{drawer.classList.remove('open');bd.classList.remove('open');drawer.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');document.body.classList.remove('menu-open');setTimeout(()=>{bd.hidden=true;},350);};
+window.__closeSiteMenu=close;
+btn.addEventListener('click',open);
+drawer.querySelector('.dialog-close').addEventListener('click',close);
+bd.addEventListener('click',close);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('open'))close();});})();
 
 // request list (anonymous form responses, published sheet)
 (()=>{const box=document.querySelector('#request-list');if(!box)return;
@@ -456,7 +459,7 @@ fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`)
 
 // request page open/close
 (()=>{const page=document.querySelector('#request-page');if(!page)return;
-const open=()=>{const d=document.querySelector('#site-menu-dialog');if(d&&d.open)d.close();page.hidden=false;document.body.classList.add('request-open');};
+const open=()=>{if(window.__closeSiteMenu)window.__closeSiteMenu();page.hidden=false;document.body.classList.add('request-open');};
 const close=()=>{page.hidden=true;document.body.classList.remove('request-open');};
 document.querySelector('#request-link')?.addEventListener('click',open);
 document.querySelector('#request-top')?.addEventListener('click',open);
