@@ -494,3 +494,10 @@ body.menu-open,body.request-open{overflow:hidden}
 .site-menu-open:active{color:#FF4D00}
 .site-menu-open{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
 .site-menu-open:hover{background:transparent!important}
+.site-menu-drawer{background:rgba(74,69,63,.90)}
+.site-menu-drawer .dialog-close,.site-menu-links a,.site-menu-links button{background:transparent!important;border:0!important;box-shadow:none!important;padding:6px 0!important;border-radius:0!important}
+.site-menu-drawer .dialog-close{color:#F5F0E8;font-size:13px}
+.site-menu-drawer .dialog-close:active,.site-menu-links a:active,.site-menu-links button:active{color:#FF4D00!important}
+.drawer-request-list .request-card{background:rgba(245,240,232,.14);border:1px solid rgba(245,240,232,.16);color:#F5F0E8}
+.drawer-request-list .request-card h4{color:#F5F0E8}
+.site-menu-open{top:calc(78px + env(safe-area-inset-top,0px))}
