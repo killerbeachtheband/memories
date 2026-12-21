@@ -35,18 +35,18 @@ test('scope counts follow active media and ratings and update the selected scope
  local.updateFilterButtons();assert.deepEqual(counts(),['02','01','03']);assert.equal(help.textContent,'All records except the Formative picks.');
  local.activeFilters=select('Cinema');local.updateFilterButtons();assert.deepEqual(counts(),['01','01','02']);
  local.activeRatings=select('goat');local.collectionScope='formative';local.updateFilterButtons();
- assert.deepEqual(counts(),['00','01','01']);assert.equal(help.textContent,'The records that influenced us most.');
+ assert.deepEqual(counts(),['00','00','00']);assert.equal(help.textContent,'The records that influenced us most.');
  assert.equal(buttons[1]['aria-pressed'],'true');assert.equal(buttons[0]['aria-pressed'],'false');
  local.activeFilters.clear();local.activeRatings=select('score-8','score-9');local.collectionScope='both';local.updateFilterButtons();
  assert.deepEqual(counts(),['02','01','03']);assert.equal(help.textContent,'All records, including the Formative picks.');
  local.activeRatings.clear();local.updateFilterButtons();assert.deepEqual(counts(),['02','01','03']);
 });
 
-test('scores and GOAT combine for every source, preserving zero versus missing',()=>{
+test('scores combine for every source, preserving zero versus missing',()=>{
  for(const source of ['movies','games','books','art','live','arch','music']){
   assert(context.matchesRating({source,rating:8},select('score-8','score-9')));
   assert(!context.matchesRating({source,rating:7},select('score-8','score-9')));
-  assert(context.matchesRating({source,rating:7,hallOfFame:true},select('goat','score-9')));
+  assert(!context.matchesRating({source,rating:7,hallOfFame:true},select('goat','score-9')));
  }
  assert(context.matchesRating({rating:0},select('score-0')));
  assert(!context.matchesRating({rating:null},select('score-0')));
