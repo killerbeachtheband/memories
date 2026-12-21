@@ -506,3 +506,6 @@ body.menu-open,body.request-open{overflow:hidden}
 .central-nav .nav-hamburger{position:static;width:40px;height:40px;color:var(--ink);filter:none}
 .central-nav .nav-logo{height:26px;width:auto;display:block}
 .central-nav{gap:14px;padding-left:10px}
+.central-nav .nav-logo{height:13px}
+.central-nav{width:min(92vw,420px);justify-content:space-between;padding:7px 14px}
+.filter-bar .sort-order-row{position:fixed;left:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:19;margin:0}
