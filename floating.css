@@ -501,3 +501,4 @@ body.menu-open,body.request-open{overflow:hidden}
 .drawer-request-list .request-card{background:rgba(245,240,232,.14);border:1px solid rgba(245,240,232,.16);color:#F5F0E8}
 .drawer-request-list .request-card h4{color:#F5F0E8}
 .site-menu-open{top:calc(78px + env(safe-area-inset-top,0px))}
+.site-menu-open{top:calc(66px + env(safe-area-inset-top,0px))}
