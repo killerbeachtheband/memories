@@ -470,7 +470,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden)close(
 // scroll lock + inline request form
 (()=>{let locked=0,savedY=0;
 window.__lockScroll=()=>{if(locked++>0)return;savedY=window.scrollY;document.body.style.position='fixed';document.body.style.top=`-${savedY}px`;document.body.style.left='0';document.body.style.right='0';document.body.style.width='100%';};
-window.__unlockScroll=()=>{if(--locked>0)return;locked=0;document.body.style.position='';document.body.style.top='';document.body.style.left='';document.body.style.right='';document.body.style.width='';window.scrollTo(0,savedY);};
+window.__unlockScroll=()=>{if(--locked>0)return;locked=0;document.body.style.position='';document.body.style.top='';document.body.style.left='';document.body.style.right='';document.body.style.width='';const y=savedY;const de=document.documentElement;const prev=de.style.scrollBehavior;de.style.scrollBehavior='auto';window.scrollTo(0,y);requestAnimationFrame(()=>{window.scrollTo(0,y);de.style.scrollBehavior=prev;});};
 const block=e=>{if(!e.target.closest('.request-card-wrap,.site-menu-drawer'))e.preventDefault();};
 document.addEventListener('touchmove',e=>{if(document.body.classList.contains('menu-open')||document.body.classList.contains('request-open'))block(e);},{passive:false});
 document.addEventListener('wheel',e=>{if(document.body.classList.contains('menu-open')||document.body.classList.contains('request-open'))block(e);},{passive:false});})();

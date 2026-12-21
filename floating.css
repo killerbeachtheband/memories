@@ -502,3 +502,7 @@ body.menu-open,body.request-open{overflow:hidden}
 .drawer-request-list .request-card h4{color:#F5F0E8}
 .site-menu-open{top:calc(78px + env(safe-area-inset-top,0px))}
 .site-menu-open{top:calc(66px + env(safe-area-inset-top,0px))}
+
+.central-nav .nav-hamburger{position:static;width:40px;height:40px;color:var(--ink);filter:none}
+.central-nav .nav-logo{height:26px;width:auto;display:block}
+.central-nav{gap:14px;padding-left:10px}
