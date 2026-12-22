@@ -57,10 +57,9 @@
   }
   const scroller=document.querySelector('.hero-scroll');
   if(scroller){
-   const w=44+p*(Math.min(innerWidth*.92,420)-44);
+   const e=p*p*(3-2*p),w=50+e*(Math.min(innerWidth*.92,420)-50);
    scroller.style.width=w+'px';
-   scroller.style.height=(44+p*6)+'px';
-   scroller.style.opacity=String(1-Math.max(0,(p-.72)/.28));
+   scroller.style.opacity=String(1-Math.max(0,(e-.78)/.22));
    scroller.style.visibility=p>=1?'hidden':'visible';
    const arrow=scroller.querySelector('svg');if(arrow)arrow.style.opacity=String(1-Math.min(1,p*2.2));
   }
@@ -325,7 +324,7 @@
   const dt=lastTime?Math.min((now-lastTime)/1000,.04):1/60;lastTime=now;time+=dt;
   if(stageVisible&&!stage.querySelector(':focus-visible'))orbit.rotation+=dt*Math.PI*2/orbit.period;
   orbit.rotation%=Math.PI*2;
-  if(stageVisible){updateObjectPlay(dt);renderCylinder();}
+  if(stageVisible&&now-(update.lastStage||0)>=33){update.lastStage=now;updateObjectPlay(dt);renderCylinder();}
   const galleryWrites=[];let galleryMoving=false;
   const windowed=root.classList.contains('collection-windowed'),collectionViewport=document.querySelector('#collection-viewport');
   const position=scrollY+(windowed?collectionViewport.scrollTop:0),viewport=innerHeight;

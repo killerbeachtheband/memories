@@ -586,3 +586,7 @@ body.menu-open,body.request-open{overflow:hidden}
 
 .object-stage{background:var(--plate)}
 .hero-scroll{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+
+.hero-scroll{border-radius:28px;height:50px}
+.stage-object{contain:layout paint}
+.stage-object img{content-visibility:auto}
