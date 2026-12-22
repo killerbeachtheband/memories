@@ -583,3 +583,6 @@ body.menu-open,body.request-open{overflow:hidden}
 
 .hero-scroll{position:fixed;left:50%;bottom:9%;top:auto;transform:translateX(-50%);z-index:19;overflow:hidden}
 .hero-scroll svg{flex:none}
+
+.object-stage{background:var(--plate)}
+.hero-scroll{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
