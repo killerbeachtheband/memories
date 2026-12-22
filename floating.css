@@ -521,3 +521,5 @@ body.menu-open,body.request-open{overflow:hidden}
 .central-nav .menu-trigger,.central-nav .nav-shuffle{height:36px;display:inline-flex;align-items:center;box-sizing:border-box}
 .central-nav .menu-trigger{padding:0 16px}
 .hero-logo{display:block;margin:14px auto 0;height:18px;width:auto;opacity:.8}
+.collection{padding-top:14px}
+.collection-heading{padding-bottom:14px!important}
