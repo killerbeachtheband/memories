@@ -43,7 +43,20 @@
  // Keep the reference's centered navigation on the hero, then clear the artwork.
  // Keep Index available for a future return, while exposing only Objects today.
  const collectionLayoutSwitchEnabled=false;
- let navFrame=0;
+ let navFrame=0,heroFrame=0,heroTarget=0,heroP=0;
+ function stepHero(){
+  heroFrame=0;
+  heroP+=(heroTarget-heroP)*.045;
+  if(Math.abs(heroTarget-heroP)<.001)heroP=heroTarget;
+  const hero=document.querySelector('.hero-title'),p=heroP;
+  if(hero){
+   const drop=p*(innerHeight*.5-42);
+   hero.style.transform=`translate(-50%,calc(-50% + ${drop}px)) scale(${1-p*.72})`;
+   hero.style.opacity=String(1-Math.max(0,(p-.6)/.4));
+   hero.style.visibility=p>=1?'hidden':'visible';
+  }
+  if(heroP!==heroTarget)heroFrame=requestAnimationFrame(stepHero);
+ }
  function placeNav(){
   navFrame=0;
   const nav=document.querySelector('.central-nav'),layout=nav.querySelector('.collection-layout');
@@ -53,11 +66,9 @@
   // Hero title slides down and shrinks into the bottom bar as you scroll.
   const hero=document.querySelector('.hero-title');
   if(hero){
-   const p=Math.min(1,Math.max(0,(innerHeight*.6-stageRect.bottom)/(innerHeight*.6)));
-   const drop=p*(innerHeight*.5-42);
-   hero.style.transform=`translate(-50%,calc(-50% + ${drop}px)) scale(${1-p*.72})`;
-   hero.style.opacity=String(1-Math.max(0,(p-.55)/.45));
-   hero.style.visibility=p>=1?'hidden':'visible';
+   // Eased, lagging progress so the title drifts down slowly enough to see.
+   heroTarget=Math.min(1,Math.max(0,(innerHeight*.85-stageRect.bottom)/(innerHeight*.85)));
+   if(!heroFrame)heroFrame=requestAnimationFrame(stepHero);
   }
  }
  function scheduleNav(){if(!navFrame)navFrame=requestAnimationFrame(placeNav);}

@@ -517,3 +517,7 @@ body.menu-open,body.request-open{overflow:hidden}
 .central-nav{opacity:0;visibility:hidden;pointer-events:none;transition:top .45s cubic-bezier(.2,.75,.2,1),opacity .35s ease,visibility .35s}
 .central-nav.nav-docked{opacity:1;visibility:visible;pointer-events:auto}
 .central-nav .nav-shuffle{margin:0;background:var(--ink);color:var(--white)}
+
+.central-nav .menu-trigger,.central-nav .nav-shuffle{height:36px;display:inline-flex;align-items:center;box-sizing:border-box}
+.central-nav .menu-trigger{padding:0 16px}
+.hero-logo{display:block;margin:14px auto 0;height:18px;width:auto;opacity:.8}
