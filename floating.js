@@ -55,6 +55,16 @@
    hero.style.opacity=String(1-Math.max(0,(p-.04)/.28));
    hero.style.visibility=p>=1?'hidden':'visible';
   }
+  const scroller=document.querySelector('.hero-scroll');
+  if(scroller){
+   const w=44+p*(Math.min(innerWidth*.92,420)-44);
+   scroller.style.width=w+'px';
+   scroller.style.height=(44+p*6)+'px';
+   scroller.style.bottom=`calc(${9-p*9}% + ${p*18}px)`;
+   scroller.style.opacity=String(1-Math.max(0,(p-.72)/.28));
+   scroller.style.visibility=p>=1?'hidden':'visible';
+   const arrow=scroller.querySelector('svg');if(arrow)arrow.style.opacity=String(1-Math.min(1,p*2.2));
+  }
   if(heroP!==heroTarget)heroFrame=requestAnimationFrame(stepHero);
  }
  function placeNav(){

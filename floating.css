@@ -578,3 +578,8 @@ body.menu-open,body.request-open{overflow:hidden}
 .hero-title{position:absolute;will-change:auto;mix-blend-mode:difference;color:#fff}
 .object-stage{height:100lvh;min-height:100lvh}
 .site-menu-drawer{width:min(344px,88vw);padding-right:72px}
+.object-stage{height:108lvh;min-height:108lvh}
+.hero-scroll{top:auto;bottom:9%}
+
+.hero-scroll{position:fixed;left:50%;bottom:9%;top:auto;transform:translateX(-50%);z-index:19;overflow:hidden}
+.hero-scroll svg{flex:none}
