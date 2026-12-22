@@ -539,3 +539,8 @@ body.menu-open,body.request-open{overflow:hidden}
 .site-menu-drawer .panel-heading h2{font-size:13px;font-weight:600;letter-spacing:.28em;text-transform:uppercase}
 .site-menu-links a,.site-menu-links button{font-size:13px;letter-spacing:.08em}
 .site-menu-note,.drawer-request-title{font-size:12px;letter-spacing:.08em}
+
+.site-menu-drawer{width:min(264px,78vw)}
+.central-nav .menu-trigger,.central-nav .nav-shuffle{height:36px!important;min-height:36px!important;max-height:36px!important;font-size:13px!important;line-height:1!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box!important;align-items:center!important}
+.central-nav .menu-trigger>span{font-size:13px!important;line-height:1!important}
+.central-nav .nav-shuffle [data-sort],.central-nav .nav-shuffle .sort-sep{font-size:13px!important;line-height:1!important}
