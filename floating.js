@@ -47,8 +47,18 @@
  function placeNav(){
   navFrame=0;
   const nav=document.querySelector('.central-nav'),layout=nav.querySelector('.collection-layout');
-  const docked=document.querySelector('.object-stage').getBoundingClientRect().bottom<innerHeight*.6;
+  const stage=document.querySelector('.object-stage'),stageRect=stage.getBoundingClientRect();
+  const docked=stageRect.bottom<innerHeight*.6;
   nav.classList.toggle('nav-docked',docked);layout.hidden=!collectionLayoutSwitchEnabled||!docked;
+  // Hero title slides down and shrinks into the bottom bar as you scroll.
+  const hero=document.querySelector('.hero-title');
+  if(hero){
+   const p=Math.min(1,Math.max(0,(innerHeight*.6-stageRect.bottom)/(innerHeight*.6)));
+   const drop=p*(innerHeight*.5-42);
+   hero.style.transform=`translate(-50%,calc(-50% + ${drop}px)) scale(${1-p*.72})`;
+   hero.style.opacity=String(1-Math.max(0,(p-.55)/.45));
+   hero.style.visibility=p>=1?'hidden':'visible';
+  }
  }
  function scheduleNav(){if(!navFrame)navFrame=requestAnimationFrame(placeNav);}
  addEventListener('scroll',scheduleNav,{passive:true});addEventListener('resize',scheduleNav,{passive:true});placeNav();

@@ -511,7 +511,7 @@ body.menu-open,body.request-open{overflow:hidden}
 .filter-bar .sort-order-row{position:fixed;left:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:19;margin:0}
 
 /* Hero first screen: title only; nav appears after scrolling down. */
-.hero-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;text-align:center;pointer-events:none;font-family:Jost,var(--font);color:var(--ink)}
+.hero-title{position:fixed;will-change:transform,opacity;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;text-align:center;pointer-events:none;font-family:Jost,var(--font);color:var(--ink)}
 .hero-title-main{display:block;font-size:clamp(34px,9vw,64px);font-weight:600;letter-spacing:.08em;line-height:1.1}
 .hero-title-sub{display:block;margin-top:10px;font-size:clamp(12px,3.4vw,16px);font-weight:500;letter-spacing:.32em;text-transform:uppercase;opacity:.65}
 .central-nav{opacity:0;visibility:hidden;pointer-events:none;transition:top .45s cubic-bezier(.2,.75,.2,1),opacity .35s ease,visibility .35s}
