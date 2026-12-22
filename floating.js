@@ -72,6 +72,8 @@
   }
  }
  function scheduleNav(){if(!navFrame)navFrame=requestAnimationFrame(placeNav);}
+ const setAppHeight=()=>document.documentElement.style.setProperty('--app-height',(window.visualViewport?.height||innerHeight)+'px');
+ setAppHeight();addEventListener('resize',setAppHeight);window.visualViewport?.addEventListener('resize',setAppHeight);
  addEventListener('scroll',scheduleNav,{passive:true});addEventListener('resize',scheduleNav,{passive:true});placeNav();
  const views=[document.querySelector('#view-objects'),document.querySelector('#view-index')];
  views.forEach((b,i)=>b.addEventListener('click',()=>{
