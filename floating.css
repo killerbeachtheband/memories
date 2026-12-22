@@ -523,3 +523,8 @@ body.menu-open,body.request-open{overflow:hidden}
 .hero-logo{display:block;margin:14px auto 0;height:18px;width:auto;opacity:.8}
 .collection{padding-top:14px}
 .collection-heading{padding-bottom:14px!important}
+
+.hero-title{color:#F5F0E8;text-shadow:0 1px 18px rgba(26,23,19,.45),0 0 2px rgba(26,23,19,.35)}
+.hero-logo{filter:invert(1);opacity:.92}
+.central-nav{transform:translate(-50%,-50%) scale(.92);transition:top .45s cubic-bezier(.2,.75,.2,1),opacity .3s ease,visibility .3s,transform .45s cubic-bezier(.2,.75,.2,1)}
+.central-nav.nav-docked{transform:translate(-50%,-50%) scale(1)}
