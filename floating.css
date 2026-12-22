@@ -575,3 +575,4 @@ body.menu-open,body.request-open{overflow:hidden}
 .object-stage{height:var(--app-height,100svh)}
 .hero-scroll{background:#fff;color:#1A1713;box-shadow:0 2px 16px rgba(26,23,19,.14)}
 .site-menu-drawer{width:min(304px,84vw);background:rgba(74,69,63,.72);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 52px),transparent 100%);mask-image:linear-gradient(to right,#000 calc(100% - 52px),transparent 100%)}
+.hero-title{position:absolute;will-change:auto;mix-blend-mode:difference;color:#fff}
