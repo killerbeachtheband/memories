@@ -544,3 +544,5 @@ body.menu-open,body.request-open{overflow:hidden}
 .central-nav .menu-trigger,.central-nav .nav-shuffle{height:36px!important;min-height:36px!important;max-height:36px!important;font-size:13px!important;line-height:1!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box!important;align-items:center!important}
 .central-nav .menu-trigger>span{font-size:13px!important;line-height:1!important}
 .central-nav .nav-shuffle [data-sort],.central-nav .nav-shuffle .sort-sep{font-size:13px!important;line-height:1!important}
+.hero-title{mix-blend-mode:normal;color:#1A1713;text-shadow:none}
+.hero-logo{filter:none;opacity:.85}
