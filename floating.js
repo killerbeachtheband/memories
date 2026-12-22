@@ -55,13 +55,12 @@
    hero.style.opacity=String(1-Math.max(0,(p-.04)/.28));
    hero.style.visibility=p>=1?'hidden':'visible';
   }
-  const scroller=document.querySelector('.hero-scroll');
-  if(scroller){
+  const nav=document.querySelector('.central-nav');
+  if(nav){
    const e=p*p*(3-2*p),w=50+e*(Math.min(innerWidth*.92,420)-50);
-   scroller.style.width=w+'px';
-   scroller.style.opacity=String(1-Math.max(0,(e-.78)/.22));
-   scroller.style.visibility=p>=1?'hidden':'visible';
-   const arrow=scroller.querySelector('svg');if(arrow)arrow.style.opacity=String(1-Math.min(1,p*2.2));
+   nav.style.width=w+'px';
+   nav.style.setProperty('--nav-in',String(Math.max(0,Math.min(1,(e-.35)/.5))));
+   nav.classList.toggle('nav-collapsed',e<.5);
   }
   if(heroP!==heroTarget)heroFrame=requestAnimationFrame(stepHero);
  }
@@ -82,6 +81,7 @@
  function scheduleNav(){if(!navFrame)navFrame=requestAnimationFrame(placeNav);}
  const setAppHeight=()=>document.documentElement.style.setProperty('--app-height',(window.visualViewport?.height||innerHeight)+'px');
  setAppHeight();addEventListener('resize',setAppHeight);window.visualViewport?.addEventListener('resize',setAppHeight);
+ document.querySelector('.central-nav')?.addEventListener('click',event=>{if(event.currentTarget.classList.contains('nav-collapsed')){event.preventDefault();document.querySelector('#collection')?.scrollIntoView({behavior:'smooth'});}});
  addEventListener('scroll',scheduleNav,{passive:true});addEventListener('resize',scheduleNav,{passive:true});placeNav();
  const views=[document.querySelector('#view-objects'),document.querySelector('#view-index')];
  views.forEach((b,i)=>b.addEventListener('click',()=>{
