@@ -52,7 +52,7 @@
   if(hero){
    const drop=p*(innerHeight*.5-42);
    hero.style.transform=`translate(-50%,calc(-50% + ${drop}px)) scale(${1-p*.72})`;
-   hero.style.opacity=String(1-Math.max(0,(p-.15)/.45));
+   hero.style.opacity=String(1-Math.max(0,(p-.04)/.28));
    hero.style.visibility=p>=1?'hidden':'visible';
   }
   if(heroP!==heroTarget)heroFrame=requestAnimationFrame(stepHero);
