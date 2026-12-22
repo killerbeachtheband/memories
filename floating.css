@@ -563,3 +563,11 @@ body.menu-open,body.request-open{overflow:hidden}
 .collection-windowed .collection{padding-top:6px}
 .collection-windowed .collection-heading{padding-bottom:6px}
 .collection-windowed .collection-viewport{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 128px),transparent calc(100% - 36px));mask-image:linear-gradient(to bottom,#000 calc(100% - 128px),transparent calc(100% - 36px))}
+
+.site-menu-drawer{display:flex;flex-direction:column;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent 100%);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent 100%)}
+.site-menu-drawer::after{display:none}
+.drawer-logo{margin-top:auto;padding-top:40px}
+.object-stage{height:100svh;min-height:0}
+@media(max-width:900px){.object-stage{height:100svh;min-height:0}}
+@media(max-width:540px){.object-stage{height:100svh;min-height:0}}
+.hero-scroll{position:absolute;left:50%;top:63%;transform:translateX(-50%);z-index:4;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--white);display:flex;align-items:center;justify-content:center}
