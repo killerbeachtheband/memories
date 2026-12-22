@@ -598,3 +598,9 @@ body.menu-open,body.request-open{overflow:hidden}
 .central-nav>*{opacity:var(--nav-in,0);pointer-events:none;flex:none}
 .central-nav:not(.nav-collapsed)>*{pointer-events:auto}
 .central-nav::after{content:"↓";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:16px;color:#1A1713;opacity:calc(1 - var(--nav-in,0));pointer-events:none}
+.collection-windowed .collection{height:100dvh;padding-bottom:0}
+.collection-windowed .collection-viewport{padding-bottom:0;margin-bottom:0}
+.central-nav{position:fixed}
+.central-nav .nav-hamburger{position:absolute;left:7px;top:50%;transform:translateY(-50%)}
+.central-nav .nav-shuffle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0}
+.central-nav .menu-trigger{position:absolute;right:7px;top:50%;transform:translateY(-50%)}
