@@ -13,16 +13,16 @@
 <body>
  <a href="#collection" class="skip">Skip to collection</a>
  <h1 class="sr-only">Memories — Killer Beach</h1>
- <nav class="central-nav" aria-label="Main navigation"><button id="site-menu-open" class="site-menu-open nav-hamburger" aria-haspopup="dialog" aria-controls="site-menu-dialog" aria-expanded="false" aria-label="サイトメニューを開く"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 1h20M1 8h20M1 15h20"/></svg></button><div id="sort-order" class="sort-order-row nav-shuffle" role="button" tabindex="0" aria-label="Sort: Shuffle — tap to switch to Newest"><span class="active" data-sort="shuffle" aria-pressed="true">Shuffle</span><span class="sort-sep" aria-hidden="true">/</span><span data-sort="newest" aria-pressed="false">Newest</span></div><button class="menu-trigger" id="menu-open" aria-haspopup="dialog" aria-controls="menu-dialog" aria-expanded="false">Sort <span aria-hidden="true">+</span></button><div class="collection-layout" role="group" aria-label="Collection layout" hidden><button id="view-objects" aria-label="Objects view" title="Objects" aria-controls="collection-grid" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx=".6"/><rect x="12" y="3" width="5" height="5" rx=".6"/><rect x="3" y="12" width="5" height="5" rx=".6"/><rect x="12" y="12" width="5" height="5" rx=".6"/></svg></button><button id="view-index" aria-label="Index view" title="Index" aria-controls="collection-grid" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button></div></nav>
+ <nav class="central-nav" aria-label="Main navigation"><button id="site-menu-open" class="site-menu-open nav-hamburger" aria-haspopup="dialog" aria-controls="site-menu-dialog" aria-expanded="false" aria-label="Open site menu"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 1h20M1 8h20M1 15h20"/></svg></button><div id="sort-order" class="sort-order-row nav-shuffle" role="button" tabindex="0" aria-label="Sort: Shuffle — tap to switch to Newest"><span class="active" data-sort="shuffle" aria-pressed="true">Shuffle</span><span class="sort-sep" aria-hidden="true">/</span><span data-sort="newest" aria-pressed="false">Newest</span></div><button class="menu-trigger" id="menu-open" aria-haspopup="dialog" aria-controls="menu-dialog" aria-expanded="false">Sort <span aria-hidden="true">+</span></button><div class="collection-layout" role="group" aria-label="Collection layout" hidden><button id="view-objects" aria-label="Objects view" title="Objects" aria-controls="collection-grid" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx=".6"/><rect x="12" y="3" width="5" height="5" rx=".6"/><rect x="3" y="12" width="5" height="5" rx=".6"/><rect x="12" y="12" width="5" height="5" rx=".6"/></svg></button><button id="view-index" aria-label="Index view" title="Index" aria-controls="collection-grid" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button></div></nav>
  <div id="site-menu-backdrop" class="site-menu-backdrop" hidden></div>
- <aside id="site-menu-dialog" class="site-menu-drawer" aria-label="サイトメニュー" aria-hidden="true">
-  <div class="panel-heading"><h2>Memories</h2><button class="dialog-close" id="site-menu-close" aria-label="メニューを閉じる">Close</button></div>
-  <nav class="site-menu-links" aria-label="サイトリンク">
-   <span class="menu-coming-soon" aria-disabled="true">ホームページ <small>(Coming Soon)</small></span>
-   <button id="request-link" type="button">リクエスト</button>
+ <aside id="site-menu-dialog" class="site-menu-drawer" aria-label="Site menu" aria-hidden="true">
+  <div class="panel-heading"><h2>Memories</h2><button class="dialog-close" id="site-menu-close" aria-label="Close menu">Close</button></div>
+  <nav class="site-menu-links" aria-label="Site links">
+   <span class="menu-coming-soon" aria-disabled="true">Homepage <small>(Coming Soon)</small></span>
+   <button id="request-link" type="button">Request</button>
   </nav>
-   <h3 class="request-list-title drawer-request-title">届いたリクエスト</h3>
-  <div id="drawer-request-list" class="request-list drawer-request-list" tabindex="0" aria-label="届いたリクエスト一覧"><p class="request-empty">読み込み中…</p></div>
+   <h3 class="request-list-title drawer-request-title">Received Requests</h3>
+  <div id="drawer-request-list" class="request-list drawer-request-list" tabindex="0" aria-label="Received requests"><p class="request-empty">Loading…</p></div>
  <img class="drawer-logo" src="killer-beach-logo.png" alt="Killer Beach"></aside>
  <main id="top">
   <section class="object-stage" aria-label="Selected works">
@@ -67,16 +67,16 @@
   </div>
  </dialog>
  <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="detail-title"><button class="dialog-close" aria-label="Close detail">Close ×</button><div id="detail-content"></div></dialog>
- <section id="request-page" class="request-page" hidden aria-label="リクエスト"><div class="request-card-wrap">
-  <button id="request-back" class="request-back" type="button" aria-label="閉じる">×</button>
+ <section id="request-page" class="request-page" hidden aria-label="Request"><div class="request-card-wrap">
+  <button id="request-back" class="request-back" type="button" aria-label="Close">×</button>
   <h2 class="request-page-title">Requests</h2>
-  <p class="request-page-note">レビューしてほしい作品を教えてください。</p>
+  <p class="request-page-note">Tell us what you want us to review.</p>
   <form id="request-form" class="request-form">
-   <label>作品名<input name="title" required maxlength="200" placeholder="作品名"></label>
-   <label>アーティスト / 作者 / 監督など<input name="creator" maxlength="200"></label>
-   <label>カテゴリ<select name="category"><option value="">選択しない</option><option>音楽</option><option>映画</option><option>アート・展示</option><option>舞台・ライブ</option><option>ゲーム</option><option>建築</option><option>本</option><option>その他</option></select></label>
-   <label>ひとこと<textarea name="note" rows="3" maxlength="500"></textarea></label>
-   <button class="request-submit" type="submit">リクエストする</button>
+   <label>Title<input name="title" required maxlength="200" placeholder="Title"></label>
+   <label>Artist / Author / Director<input name="creator" maxlength="200"></label>
+   <label>Category<select name="category"><option value="">No category</option><option value="音楽">Music</option><option value="映画">Film</option><option value="アート・展示">Art / Exhibition</option><option value="舞台・ライブ">Stage / Live</option><option value="ゲーム">Games</option><option value="建築">Architecture</option><option value="本">Books</option><option value="その他">Other</option></select></label>
+   <label>Note<textarea name="note" rows="3" maxlength="500"></textarea></label>
+   <button class="request-submit" type="submit">Send Request</button>
    <p id="request-form-status" class="request-form-status" role="status"></p>
   </form>
  </div></section>
