@@ -453,9 +453,9 @@ window.__loadRequests=()=>fetch(`https://docs.google.com/spreadsheets/d/${SHEET_
 .then(r=>r.text()).then(txt=>{
  const json=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
  const rows=(json.table.rows||[]).map(r=>(r.c||[]).map(c=>c?(c.f||c.v||''):'')).filter(r=>r[1]&&r[1]!=='作品名');
- if(!rows.length){box.innerHTML='<p class="request-empty">まだリクエストはありません。</p>';return;}
- box.innerHTML=rows.reverse().map(r=>`<article class="request-card"><div class="object-meta"><span>${escapeHTML(r[3]||'リクエスト')}</span><span>${escapeHTML(String(r[0]).slice(0,10))}</span></div><h4>${escapeHTML(r[1])}</h4>${r[2]?`<p class="request-creator">${escapeHTML(r[2])}</p>`:''}${r[4]?`<p class="request-note">${escapeHTML(r[4])}</p>`:''}</article>`).join('');
-}).catch(()=>{box.innerHTML='<p class="request-empty">読み込めませんでした。</p>';});window.__loadRequests();})();
+ if(!rows.length){box.innerHTML='<p class="request-empty">No requests yet.</p>';return;}
+ box.innerHTML=rows.reverse().map(r=>`<article class="request-card"><div class="object-meta"><span>${escapeHTML(r[3]||'Request')}</span><span>${escapeHTML(String(r[0]).slice(0,10))}</span></div><h4>${escapeHTML(r[1])}</h4>${r[2]?`<p class="request-creator">${escapeHTML(r[2])}</p>`:''}${r[4]?`<p class="request-note">${escapeHTML(r[4])}</p>`:''}</article>`).join('');
+}).catch(()=>{box.innerHTML='<p class="request-empty">Could not load requests.</p>';});window.__loadRequests();})();
 
 // request page open/close
 (()=>{const page=document.querySelector('#request-page');if(!page)return;
@@ -482,9 +482,9 @@ fd.append('entry.1020203456',form.title.value.trim());
 if(form.creator.value.trim())fd.append('entry.1866488749',form.creator.value.trim());
 if(form.category.value)fd.append('entry.1774727169',form.category.value);
 if(form.note.value.trim())fd.append('entry.1210298231',form.note.value.trim());
-btn.disabled=true;status.textContent='送信中…';
+btn.disabled=true;status.textContent='Sending…';
 try{await fetch('https://docs.google.com/forms/d/e/1FAIpQLScU4OlqkGbWOySv8Ej7GceVBOC5BraHeIrUTpXQIrKdsQzEgA/formResponse',{method:'POST',mode:'no-cors',body:fd});
-status.textContent='ありがとうございました。リクエストを受け付けました。';form.reset();
+status.textContent='Thank you. Your request has been received.';form.reset();
 setTimeout(()=>{if(window.__loadRequests)window.__loadRequests();},4000);
-}catch(_){status.textContent='送信できませんでした。もう一度お試しください。';}
+}catch(_){status.textContent='Could not send. Please try again.';}
 btn.disabled=false;});})();
