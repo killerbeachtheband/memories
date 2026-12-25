@@ -607,3 +607,7 @@ body.menu-open,body.request-open{overflow:hidden}
 .collection-windowed .collection{height:100lvh}
 .collection-windowed .collection-viewport{height:100%}
 .collection-windowed .collection-grid{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+
+.menu-coming-soon{opacity:.38;pointer-events:none}
+.menu-coming-soon small{font-size:.82em;letter-spacing:.04em}
+.site-menu-links .menu-coming-soon{font-size:13px;letter-spacing:.08em;text-decoration:underline;text-decoration-thickness:.5px;text-underline-offset:5px}
