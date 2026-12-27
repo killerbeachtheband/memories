@@ -7,7 +7,7 @@
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   stage.innerHTML=pool.slice(0,objectCount).map((e,i)=>{
    const material=e.category==='音楽'?'is-disc':e.category==='映画'?'is-poster':e.category==='アート'?'is-framed':'';
-   const art=e.cover?`<img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)}" draggable="false">`:`<span class="stage-title">${escapeHTML(e.title)}</span>`;
+   const art=e.cover?`<img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)}" draggable="false" decoding="async">`:`<span class="stage-title">${escapeHTML(e.title)}</span>`;
    return `<button class="stage-object object-${i+1} ${material}${e.cover?'':' is-text'}" style="--arrival:${i*55}ms;--object-scale:${(.82+Math.random()*.42).toFixed(3)}" data-entry="${e.id}" data-title="${escapeHTML(e.title)}" data-medium="${escapeHTML(e.category)}" aria-label="Read the note: ${escapeHTML(e.title)}"><span class="floating-art"><span class="object-face">${art}</span><span class="object-back" aria-hidden="true"><span class="back-label">${escapeHTML(e.title)}</span></span><span class="stage-label">${pad(entries.indexOf(e)+1)} / ${e.label}</span></span></button>`;
   }).join('');
  }

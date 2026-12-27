@@ -93,7 +93,7 @@ function closeArchiveDialog(dialog){
 const palettes={'映画':'cinema','音楽':'music','アート':'art','建築':'architecture','舞台・ライブ':'live','ゲーム':'game','本':'book','その他':'other'};
 function coverMarkup(e,eager=false){
  const n=pad(entries.indexOf(e)+1);
- if(e.cover)return `<div class="cover cover-photo ${e.source==='music'?'is-album':''}"><img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)} — cover artwork" ${eager?'':'loading="lazy"'}><span class="photo-number" aria-hidden="true">M / ${n}</span></div>`;
+ if(e.cover)return `<div class="cover cover-photo ${e.source==='music'?'is-album':''}"><img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)} — cover artwork" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async"><span class="photo-number" aria-hidden="true">M / ${n}</span></div>`;
  return `<div class="cover cover-typographic palette-${palettes[e.category]||'other'}" aria-hidden="true"><span class="cover-index">M / ${n}</span><span class="fallback-shape"></span><span class="real-cover-title${isJapanese(e.title)?' japanese':''}${e.title.length>28?' long-title':''}">${escapeHTML(e.title)}</span><span class="cover-year">${e.label} / TEXT EDITION</span></div>`;
 }
 function inlineMarkdown(text){
