@@ -1779,3 +1779,91 @@ html.detail-open,body.detail-open{overscroll-behavior:none}
   #detail-dialog[open].is-closing{animation:none}
   .central-nav.detail-returning{transition:none}
 }
+
+/* ============================================================
+   FIX 2026-12-27p — whole-popup slide paging; smooth close
+   (Yamashita: 「ポップアップ戻る時カクツクの直して」
+   「横にスライドするときはポップアップごとスライドする
+   ようなエフェクトにして」).
+
+   Close jank, measured frame by frame (390x844): (1) the
+   MEMBER REVIEWS section was not in the closing fade set,
+   so it stayed at opacity 1 on a transparent ground and
+   vanished in one frame at dialog.close(); (2) the bottom
+   bar's crossfade back to hamburger/Shuffle/Sort only
+   started after the popup had fully closed, a two-step
+   return; (3) the finish frame (dialog.close + bar
+   reparent + scroll unlock + focus) dropped a frame
+   (33ms gap). Fixes in archive.js/detail-transition.js:
+   reviews fade with the rest, the bar return starts with
+   the closing flight (.detail-leaving), and scroll unlock
+   + focus move to the next frame.
+
+   Whole-popup slide: the popup frame now lives on an inner
+   .detail-sheet (paper, radius, shadow, padding); the
+   dialog itself is a transparent stage, so the sheet can
+   translateX as one piece while the backdrop scrim and
+   the bottom bar (fixed, inside the dialog) stay put.
+   Paging slides the outgoing sheet out and the incoming
+   sheet in side by side, following the finger.
+   ============================================================ */
+/* --- Dialog is the stage; the sheet is the popup --- */
+#detail-dialog[open]{
+  display:block;background:transparent;border:0;box-shadow:none;
+  padding:0;overflow:visible;animation:none}
+.detail-sheet{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  background:var(--paper);border:1px solid var(--separator);
+  border-radius:24px;box-shadow:var(--shadow-sheet);
+  padding:56px 20px 28px;overflow:hidden;
+  touch-action:pan-y;overscroll-behavior:contain}
+#detail-dialog[open] .detail-sheet{
+  animation:refresh-sheet-in 260ms var(--ease-out)}
+#detail-dialog.artwork-detail .detail-sheet{animation:none}
+#detail-dialog.artwork-opening .detail-sheet{
+  background-color:transparent;border-color:transparent}
+#detail-dialog.artwork-closing .detail-sheet{border-color:transparent}
+.detail-sheet>.dialog-close{
+  position:absolute;top:14px;right:14px;margin:0;z-index:3}
+@media(min-width:700px){.detail-sheet{padding-inline:36px}}
+@media(min-width:840px){.detail-sheet{padding-inline:40px}}
+/* Outgoing clone while paging: visual only, never interactive. */
+.detail-sheet-outgoing{pointer-events:none;animation:none!important;
+  user-select:none;-webkit-user-select:none}
+.detail-sheet.detail-dragging{cursor:grabbing;user-select:none;
+  -webkit-user-select:none}
+/* Non-artwork close animates the sheet, not the dialog, so
+   the fixed bottom bar inside does not shift with it. */
+#detail-dialog[open].is-closing{animation:none}
+#detail-dialog[open].is-closing .detail-sheet{
+  animation:panel-close 260ms cubic-bezier(.23,1,.32,1) both}
+/* --- Bar return starts with the closing flight --- */
+.central-nav.detail-mode.detail-leaving .detail-nav{
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateY(6px) scale(.98);
+  transition:opacity 280ms cubic-bezier(.23,1,.32,1),
+    transform 280ms cubic-bezier(.23,1,.32,1),
+    visibility 0s linear 280ms}
+.central-nav.detail-mode.detail-leaving .nav-hamburger,
+.central-nav.detail-mode.detail-leaving .nav-shuffle,
+.central-nav.detail-mode.detail-leaving .menu-trigger{
+  opacity:var(--nav-in,1)!important;visibility:visible;
+  transition:opacity 280ms cubic-bezier(.23,1,.32,1),
+    transform 280ms cubic-bezier(.23,1,.32,1),
+    visibility 0s linear 0s}
+.central-nav.detail-mode.detail-leaving .nav-shuffle{
+  transform:translate(-50%,-50%) scale(1)}
+.central-nav.detail-mode.detail-leaving::after{
+  opacity:calc(1 - var(--nav-in,0));
+  transition:opacity 280ms cubic-bezier(.23,1,.32,1)}
+@media (prefers-reduced-motion:reduce){
+  #detail-dialog[open] .detail-sheet,
+  #detail-dialog[open].is-closing .detail-sheet{animation:none}
+  .central-nav.detail-mode.detail-leaving .detail-nav,
+  .central-nav.detail-mode.detail-leaving .nav-hamburger,
+  .central-nav.detail-mode.detail-leaving .nav-shuffle,
+  .central-nav.detail-mode.detail-leaving .menu-trigger,
+  .central-nav.detail-mode.detail-leaving::after{transition:none}
+}
+/* Reviews fade with the rest of the popup text on open too. */
+#detail-dialog.artwork-opening .member-reviews{opacity:0}

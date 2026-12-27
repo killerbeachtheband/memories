@@ -93,7 +93,8 @@ const detailArtworkTransition=(()=>{
   Object.assign(clone.style,{width:`${width}px`,height:`${height}px`});
   session.dialog.append(clone);session.clone=clone;return clone;
  }
- function textNodes(dialog){return [...dialog.querySelectorAll('.dialog-close,.detail-body,.entry-body,.detail-disclaimer')];}
+ function textNodes(dialog){return [...dialog.querySelectorAll('.dialog-close,.detail-body,.entry-body,.member-reviews,.detail-disclaimer')];}
+ function sheetOf(dialog){return dialog.querySelector('.detail-sheet')||dialog;}
  function openingFlight(session,origin,destination,duration){
   const previous=session.flight;session.flight=null;
   if(previous){previous.cancel();session.animations=session.animations.filter(animation=>animation!==previous);}
@@ -139,7 +140,7 @@ const detailArtworkTransition=(()=>{
   (session.sourceNode||session.source).classList.add('artwork-flight-hidden');session.dialog.classList.remove('artwork-preparing');
   try{
    if(session.hero){session.hero.scene.style.visibility='visible';heroFlight(session,origin,destination);}else openingFlight(session,origin,destination,session.duration);
-   animate(session,session.dialog,[{backgroundColor:'transparent'},{backgroundColor:session.background}],{duration:480,delay:session.hero?100:0,easing:ease});
+   animate(session,sheetOf(session.dialog),[{backgroundColor:'transparent'},{backgroundColor:session.background}],{duration:480,delay:session.hero?100:0,easing:ease});
    for(const node of textNodes(session.dialog))animate(session,node,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:300,delay:session.hero?330:160,easing:ease});
   }catch{clear(session);}
  }
@@ -153,7 +154,7 @@ const detailArtworkTransition=(()=>{
   if(!visible(origin)){reveal();return;}
   if(active)clear(active);
   const position={top:scrollY,left:scrollX};
-  const background=getComputedStyle(dialog).backgroundColor;
+  const background=getComputedStyle(sheetOf(dialog)).backgroundColor;
   dialog.classList.add('artwork-detail','artwork-opening','artwork-preparing');
   reveal();
   restorePage(position);
@@ -179,7 +180,7 @@ const detailArtworkTransition=(()=>{
   const dialogBox=dialog.getBoundingClientRect();
   if(!session.source.isConnected||!visible(origin)||!visible(destination)||destination.cy<dialogBox.top||destination.cy>dialogBox.bottom){clear(session);return null;}
   const elapsed=performance.now()-session.started,wasOpening=session.phase==='opening';
-  const background=getComputedStyle(dialog).backgroundColor;
+  const background=getComputedStyle(sheetOf(dialog)).backgroundColor;
   const texts=textNodes(dialog).map(node=>[node,getComputedStyle(node).opacity]);
   session.phase='closing';cancelLayout(session);cancelAnimations(session);session.clone?.remove();
   dialog.classList.remove('artwork-opening');dialog.classList.add('artwork-closing');
@@ -190,8 +191,8 @@ const detailArtworkTransition=(()=>{
   try{
    const clone=cloneArtwork(session,destination.width,destination.height),duration=wasOpening?Math.max(160,Math.min(420,elapsed*.8)):420;
    const flight=animate(session,clone,[{transform:pose(destination,destination.width,destination.height)},{transform:pose(origin,destination.width,destination.height)}],{duration,easing:ease});
-   animate(session,dialog,[{backgroundColor:background},{backgroundColor:'transparent'}],{duration,easing:'ease-in'});
-   for(const[node,opacity]of texts)animate(session,node,[{opacity,transform:'translateY(0)'},{opacity:0,transform:'translateY(6px)'}],{duration:Math.min(180,duration),easing:'ease-out'});
+   animate(session,sheetOf(dialog),[{backgroundColor:background},{backgroundColor:'transparent'}],{duration,easing:'cubic-bezier(.4,0,.2,1)'});
+   for(const[node,opacity]of texts)animate(session,node,[{opacity,transform:'translateY(0)'},{opacity:0,transform:'translateY(6px)'}],{duration:Math.min(280,duration),easing:'ease-out'});
    flight.finished.then(complete,complete);
   }catch{complete();}
   return session.closing;

@@ -90,24 +90,31 @@ function enterDetailBarMode(){
  detailDialog.append(nav);
  requestAnimationFrame(()=>nav.classList.add('detail-mode'));
 }
-function leaveDetailBarMode(){
+// The bar return starts with the closing flight, not after it:
+// contents crossfade back (and the pill width eases, when the
+// popup was opened from the hero pill) while the nav is still
+// inside the dialog; only the reparent waits for dialog.close(),
+// at identical geometry so that frame shows no jump.
+function beginDetailBarReturn(){
+ const nav=document.querySelector('.central-nav');
+ if(!nav||!nav.classList.contains('detail-mode')||nav.classList.contains('detail-leaving'))return;
+ easeDetailBarWidth(nav);
+ nav.classList.add('detail-leaving');
+ if(detailBarSaved&&detailBarSaved.collapsed){
+  nav.style.width=detailBarSaved.width;
+  if(detailBarSaved.navIn)nav.style.setProperty('--nav-in',detailBarSaved.navIn);
+ }
+}
+function finishDetailBarReturn(){
  const nav=document.querySelector('.central-nav');
  if(!nav)return;
  if(detailBarHome){detailBarHome.parent.insertBefore(nav,detailBarHome.next);detailBarHome=null;}
- easeDetailBarWidth(nav);
- requestAnimationFrame(()=>{
-  nav.classList.remove('detail-mode');
-  if(detailBarSaved){
-   if(detailBarSaved.collapsed){
-    nav.style.width=detailBarSaved.width;
-    if(detailBarSaved.navIn)nav.style.setProperty('--nav-in',detailBarSaved.navIn);
-   }else{
-    nav.style.width='';nav.style.setProperty('--nav-in','1');
-   }
-   nav.classList.toggle('nav-collapsed',detailBarSaved.collapsed);
-   detailBarSaved=null;
-  }
- });
+ nav.classList.remove('detail-mode','detail-leaving');
+ if(detailBarSaved){
+  if(!detailBarSaved.collapsed){nav.style.width='';nav.style.setProperty('--nav-in','1');}
+  nav.classList.toggle('nav-collapsed',detailBarSaved.collapsed);
+  detailBarSaved=null;
+ }
 }
 function openArchiveDialog(dialog,opener=document.activeElement){
  if(dialog.open)return;
@@ -120,10 +127,17 @@ function openArchiveDialog(dialog,opener=document.activeElement){
 function closeArchiveDialog(dialog){
  if(dialogClosures.has(dialog))return dialogClosures.get(dialog);
  if(!dialog.open)return Promise.resolve();
+ if(dialog===detailDialog){cancelDetailSlide();beginDetailBarReturn();}
  const finish=()=>{
-  dialog.close();dialog.classList.remove('is-closing');if(dialog===detailDialog)leaveDetailBarMode();
-  if(dialog===detailDialog&&detailLocked){detailLocked=false;document.documentElement.classList.remove('detail-open');document.body.classList.remove('detail-open');if(window.__unlockScroll)window.__unlockScroll();}
-  const opener=dialogOpeners.get(dialog);if(opener?.isConnected)opener.focus({preventScroll:true});
+  dialog.close();dialog.classList.remove('is-closing');if(dialog===detailDialog)finishDetailBarReturn();
+  // Scroll unlock + focus on the next frame: the background is
+  // already painted at the right position (body fixed at
+  // -savedY), so deferring splits the finish frame's layout
+  // work instead of dropping a frame at the end of the flight.
+  requestAnimationFrame(()=>{
+   if(dialog===detailDialog&&detailLocked&&!detailDialog.open){detailLocked=false;document.documentElement.classList.remove('detail-open');document.body.classList.remove('detail-open');if(window.__unlockScroll)window.__unlockScroll();}
+   if(!dialog.open){const opener=dialogOpeners.get(dialog);if(opener?.isConnected)opener.focus({preventScroll:true});}
+  });
  };
  if(!floatingEdition||matchMedia('(prefers-reduced-motion: reduce)').matches){if(typeof detailArtworkTransition!=='undefined')detailArtworkTransition.cancel(dialog);finish();return Promise.resolve();}
  if(typeof detailArtworkTransition!=='undefined'){
@@ -375,6 +389,10 @@ function updateDetailNav(e){
  prev.disabled=index<=0;
  next.disabled=index>=list.length-1;
  pos.textContent=`${index+1} / ${list.length}`;
+ // Warm the neighbours' covers so a slide never waits on decode.
+ for(const item of [list[index-1],list[index+1]]){
+  if(item?.cover){const img=new Image();img.decoding='async';img.src=item.cover;}
+ }
 }
 // Stepping lights the chevron on the side moved toward, briefly, in orange.
 let glowTimer=0;
@@ -384,38 +402,155 @@ function glowSwipeHint(dir){
  detailDialog.classList.add(dir>0?'glow-r':'glow-l');
  clearTimeout(glowTimer);glowTimer=setTimeout(()=>detailDialog.classList.remove('glow-l','glow-r'),360);
 }
-let detailStepping=false;
+// Whole-popup slide paging: the sheet (frame + content) slides
+// as one piece. The outgoing sheet is cloned as a visual-only
+// layer, the real sheet renders the incoming work and slides in
+// beside it, following the finger during a drag. The backdrop
+// scrim and the bottom bar never move. Cancelling a drag
+// re-renders the original work and restores its scroll.
+const SLIDE_GAP=24,SLIDE_EASE='cubic-bezier(.22,1,.36,1)';
+let detailStepping=false,detailSlide=null;
+function detailSheet(){return detailDialog.querySelector('.detail-sheet:not(.detail-sheet-outgoing)');}
+function slideReduced(){return matchMedia('(prefers-reduced-motion: reduce)').matches;}
+function setupDetailSlide(dir){
+ const list=detailNavList(),index=list.findIndex(e=>e.id===currentDetailId);
+ if(index<0)return null;
+ const next=list[index+dir];if(!next)return null;
+ const sheet=detailSheet(),content=document.querySelector('#detail-content');
+ const prevEntry=list[index],prevScroll=content.scrollTop;
+ const clone=sheet.cloneNode(true);
+ clone.classList.add('detail-sheet-outgoing');
+ clone.setAttribute('aria-hidden','true');clone.inert=true;
+ const cloneContent=clone.querySelector('#detail-content');
+ clone.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+ if(cloneContent)cloneContent.scrollTop=prevScroll;
+ detailDialog.insertBefore(clone,sheet);
+ renderDetail(next);content.scrollTop=0;
+ const width=sheet.getBoundingClientRect().width;
+ const slide={dir,clone,sheet,width,prevEntry,prevScroll,dx:0,animations:[]};
+ detailSlide=slide;detailStepping=true;
+ positionDetailSlide(0);
+ return slide;
+}
+function positionDetailSlide(dx){
+ const slide=detailSlide;if(!slide)return;
+ slide.dx=dx;
+ const span=slide.width+SLIDE_GAP;
+ slide.clone.style.transform=`translateX(${dx}px)`;
+ slide.sheet.style.transform=`translateX(${dx+slide.dir*span}px)`;
+}
+function teardownDetailSlide(commit){
+ const slide=detailSlide;if(!slide)return;
+ slide.animations.forEach(a=>a.cancel());
+ slide.clone.remove();
+ slide.sheet.style.transform='';
+ slide.sheet.classList.remove('detail-dragging');
+ if(!commit){
+  renderDetail(slide.prevEntry);
+  document.querySelector('#detail-content').scrollTop=slide.prevScroll;
+ }
+ detailSlide=null;detailStepping=false;
+}
+function cancelDetailSlide(){if(detailSlide)teardownDetailSlide(true);}
+function animateDetailSlide(commit,velocity=0){
+ const slide=detailSlide;if(!slide)return Promise.resolve();
+ const span=slide.width+SLIDE_GAP;
+ const fromOut=slide.dx,fromIn=slide.dx+slide.dir*span;
+ const toOut=commit?-slide.dir*span:0,toIn=commit?0:slide.dir*span;
+ const distance=Math.abs(toOut-fromOut);
+ const duration=Math.max(180,Math.min(340,Math.round(distance/Math.max(1.6,Math.abs(velocity)||1.6))));
+ const options={duration,easing:SLIDE_EASE,fill:'forwards'};
+ const a=slide.clone.animate([{transform:`translateX(${fromOut}px)`},{transform:`translateX(${toOut}px)`}],options);
+ const b=slide.sheet.animate([{transform:`translateX(${fromIn}px)`},{transform:`translateX(${toIn}px)`}],options);
+ slide.animations=[a,b];
+ return Promise.allSettled([a.finished,b.finished]).then(()=>{
+  if(detailSlide===slide)teardownDetailSlide(commit);
+ });
+}
 function stepDetail(dir){
  if(!detailDialog.open||!currentDetailId||detailStepping)return;
  const list=detailNavList(),index=list.findIndex(e=>e.id===currentDetailId);
- if(index<0)return;
- const next=list[index+dir];if(!next)return;
+ if(index<0||!list[index+dir])return;
  glowSwipeHint(dir);
- const content=document.querySelector('#detail-content');
- const swap=()=>{
-  renderDetail(next);detailDialog.scrollTop=0;content.scrollTop=0;
-  content.animate?.([{transform:`translateX(${dir*36}px)`},{transform:'translateX(0px)'}],{duration:210,easing:'cubic-bezier(.22,.9,.3,1)'});
- };
- if(content.animate){
-  detailStepping=true;
-  const out=content.animate([{transform:'translateX(0px)'},{transform:`translateX(${-dir*36}px)`}],{duration:130,easing:'ease-in'});
-  const done=()=>{if(!detailStepping)return;detailStepping=false;swap();};
-  out.onfinish=done;out.oncancel=done;
- }else swap();
+ if(slideReduced()||!detailSheet()?.animate){
+  renderDetail(list[index+dir]);
+  document.querySelector('#detail-content').scrollTop=0;
+  return;
+ }
+ if(setupDetailSlide(dir))animateDetailSlide(true);
 }
 if(detailDialog){
  document.querySelector('.detail-step-prev')?.addEventListener('click',()=>stepDetail(-1));
  document.querySelector('.detail-step-next')?.addEventListener('click',()=>stepDetail(1));
- let touchX=null,touchY=null;
- detailDialog.addEventListener('touchstart',event=>{
-  if(event.touches.length!==1){touchX=null;return;}
-  touchX=event.touches[0].clientX;touchY=event.touches[0].clientY;
+ // Drag: horizontal intent locks the slide; vertical keeps
+ // scrolling the content natively (touch-action: pan-y).
+ let drag=null,suppressClick=false;
+ detailDialog.addEventListener('pointerdown',event=>{
+  if(detailStepping||event.button>0&&event.pointerType==='mouse')return;
+  const sheet=detailSheet();
+  if(!sheet||!sheet.contains(event.target))return;
+  if(event.target.closest('a,button,input,select,textarea,summary'))return;
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,locked:false,dir:0,edge:false,moves:[{t:event.timeStamp,x:event.clientX}]};
  },{passive:true});
- detailDialog.addEventListener('touchend',event=>{
-  if(touchX===null)return;
-  const dx=event.changedTouches[0].clientX-touchX,dy=event.changedTouches[0].clientY-touchY;touchX=null;
-  if(Math.abs(dx)>=56&&Math.abs(dx)>=Math.abs(dy)*1.5)stepDetail(dx<0?1:-1);
- });
+ detailDialog.addEventListener('pointermove',event=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  drag.moves.push({t:event.timeStamp,x:event.clientX});
+  if(drag.moves.length>6)drag.moves.shift();
+  if(!drag.locked){
+   if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.2){
+    if(Math.abs(dy)>14)drag=null;
+    return;
+   }
+   drag.locked=true;drag.dir=dx<0?1:-1;
+   if(slideReduced()){drag=null;return;}
+   const list=detailNavList(),index=list.findIndex(e=>e.id===currentDetailId);
+   drag.edge=!list[index+drag.dir];
+   if(!drag.edge&&!setupDetailSlide(drag.dir)){drag=null;return;}
+   detailSheet()?.classList.add('detail-dragging');
+   try{detailDialog.setPointerCapture(event.pointerId);}catch{}
+  }
+  if(drag.edge){
+   // First/last work: rubber-band resistance, no incoming sheet.
+   const sheet=detailSheet();
+   if(sheet)sheet.style.transform=`translateX(${dx*.32}px)`;
+  }else{
+   // Dragging back past the start point resists instead of
+   // revealing the other side.
+   const clamped=drag.dir>0?Math.min(0,dx):Math.max(0,dx);
+   const resisted=clamped+(dx-clamped)*.25;
+   positionDetailSlide(resisted);
+  }
+ },{passive:true});
+ const endDrag=(event,cancelled)=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  const wasLocked=drag.locked,dir=drag.dir,edge=drag.edge;
+  const dx=event.clientX-drag.x;
+  const moves=drag.moves,last=moves[moves.length-1],first=moves[0];
+  const velocity=last&&first&&last.t>first.t?(last.x-first.x)/(last.t-first.t):0;
+  drag=null;
+  if(!wasLocked)return;
+  suppressClick=true;setTimeout(()=>{suppressClick=false;},350);
+  detailSheet()?.classList.remove('detail-dragging');
+  if(edge){
+   const sheet=detailSheet();
+   if(sheet?.animate){
+    const from=dx*.32;
+    const a=sheet.animate([{transform:`translateX(${from}px)`},{transform:'translateX(0px)'}],{duration:260,easing:SLIDE_EASE});
+    a.finished.finally(()=>{sheet.style.transform='';});
+   }else if(sheet)sheet.style.transform='';
+   return;
+  }
+  const commit=!cancelled&&(Math.abs(dx)>=64||Math.abs(velocity)>=.45&&Math.sign(velocity)===-dir);
+  if(commit)glowSwipeHint(dir);
+  animateDetailSlide(commit,velocity);
+ };
+ detailDialog.addEventListener('pointerup',event=>endDrag(event,false));
+ detailDialog.addEventListener('pointercancel',event=>endDrag(event,true));
+ detailDialog.addEventListener('click',event=>{
+  if(suppressClick){event.preventDefault();event.stopPropagation();}
+ },true);
+ detailDialog.addEventListener('dragstart',event=>event.preventDefault());
  detailDialog.addEventListener('wheel',event=>{
   const content=document.querySelector('#detail-content');
   if(!content||!content.contains(event.target)){event.preventDefault();return;}
