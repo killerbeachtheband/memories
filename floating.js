@@ -8,7 +8,8 @@
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   stage.innerHTML=pool.slice(0,objectCount).map((e,i)=>{
    const material=e.category==='音楽'?'is-disc':e.category==='映画'?'is-poster':e.category==='アート'?'is-framed':'';
-   const art=e.cover?`<img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)}" draggable="false" decoding="async" fetchpriority="high">`:`<span class="stage-title">${escapeHTML(e.title)}</span>`;
+   const dims=e.coverWidth>0&&e.coverHeight>0?` class="has-ratio" width="${e.coverWidth}" height="${e.coverHeight}" style="--ar:${e.coverWidth}/${e.coverHeight}"`:'';
+   const art=e.cover?`<img${dims} src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)}" draggable="false" decoding="async" fetchpriority="high">`:`<span class="stage-title">${escapeHTML(e.title)}</span>`;
    return `<button class="stage-object object-${i+1} ${material}${e.cover?'':' is-text'}" style="--arrival:${i*55}ms;--object-scale:${(.82+Math.random()*.42).toFixed(3)}" data-entry="${e.id}" data-title="${escapeHTML(e.title)}" data-medium="${escapeHTML(e.category)}" aria-label="Read the note: ${escapeHTML(e.title)}"><span class="floating-art"><span class="object-face">${art}</span><span class="object-back" aria-hidden="true"><span class="back-label">${escapeHTML(e.title)}</span></span><span class="stage-label">${pad(numbers.get(e.id))} / ${e.label}</span></span></button>`;
   }).join('');
  }
@@ -56,12 +57,18 @@
   document.body.append(probe);vwCache=probe.getBoundingClientRect().width;probe.remove();
   return vwCache||innerWidth;
  }
+ let stageBottomDoc=0,lastHeroWrite=-1,lastNavWidth=-1;
+ function measureStageBottom(){stageBottomDoc=stageEl.offsetTop+stageEl.offsetHeight;}
  function stepHero(){
   heroFrame=0;
-  heroP+=(heroTarget-heroP)*.09;
+  heroP+=(heroTarget-heroP)*.12;
   if(Math.abs(heroTarget-heroP)<.001)heroP=heroTarget;
   const hero=heroEl,p=heroP;
-  if(hero){
+  // Skip style writes below visible thresholds: the eased tail
+  // otherwise writes layout (nav width) for ~30 extra frames
+  // during the hero-to-collection scroll (2026-12-28 jank fix).
+  if(hero&&Math.abs(p-lastHeroWrite)>.0005){
+   lastHeroWrite=p;
    const drop=p*(innerHeight*.5-42);
    hero.style.transform=`translate(-50%,calc(-50% + ${drop}px)) scale(${1-p*.72})`;
    hero.style.opacity=String(1-Math.max(0,(p-.04)/.28));
@@ -70,24 +77,30 @@
   const nav=navEl;
   if(nav&&!nav.classList.contains('detail-mode')&&!nav.classList.contains('detail-returning')){
    const e=p*p*(3-2*p),vw=cssViewportWidth(),full=innerWidth>=1200?Math.min(vw*.60,880):innerWidth>=840?Math.min(vw*.76,780):innerWidth>=700?Math.min(vw*.80,700):Math.min(vw*.94,440),w=50+e*(full-50);
-   nav.style.width=w+'px';
-   nav.style.setProperty('--nav-in',String(Math.max(0,Math.min(1,(e-.35)/.5))));
-   nav.classList.toggle('nav-collapsed',e<.5);
+   if(Math.abs(w-lastNavWidth)>.05){
+    lastNavWidth=w;
+    nav.style.width=w+'px';
+    nav.style.setProperty('--nav-in',String(Math.max(0,Math.min(1,(e-.35)/.5))));
+    nav.classList.toggle('nav-collapsed',e<.5);
+   }
   }
   if(heroP!==heroTarget)heroFrame=requestAnimationFrame(stepHero);
  }
  function placeNav(){
   navFrame=0;
   const nav=navEl,layout=nav.querySelector('.collection-layout');
-  const stageRect=stageEl.getBoundingClientRect();
-  const docked=stageRect.bottom<innerHeight*.6;
+  // Cached document position instead of getBoundingClientRect on
+  // every scroll frame (forced layout while images load below).
+  if(!stageBottomDoc)measureStageBottom();
+  const stageBottom=stageBottomDoc-scrollY;
+  const docked=stageBottom<innerHeight*.6;
   if(nav.classList.contains('nav-docked')!==docked)nav.classList.toggle('nav-docked',docked);
   layout.hidden=!collectionLayoutSwitchEnabled||!docked;
   // Hero title slides down and shrinks into the bottom bar as you scroll.
   const hero=heroEl;
   if(hero){
    // Eased, lagging progress so the title drifts down slowly enough to see.
-   heroTarget=Math.min(1,Math.max(0,(innerHeight*.85-stageRect.bottom)/(innerHeight*.85)));
+   heroTarget=Math.min(1,Math.max(0,(innerHeight*.85-stageBottom)/(innerHeight*.85)));
    if(!heroFrame)heroFrame=requestAnimationFrame(stepHero);
   }
  }
@@ -95,7 +108,7 @@
  const setAppHeight=()=>document.documentElement.style.setProperty('--app-height',(window.visualViewport?.height||innerHeight)+'px');
  setAppHeight();addEventListener('resize',setAppHeight);window.visualViewport?.addEventListener('resize',setAppHeight);
  document.querySelector('.central-nav')?.addEventListener('click',event=>{if(event.currentTarget.classList.contains('nav-collapsed')){event.preventDefault();document.querySelector('#collection')?.scrollIntoView({behavior:'smooth'});}});
- addEventListener('scroll',scheduleNav,{passive:true});addEventListener('resize',()=>{vwCache=0;scheduleNav();},{passive:true});placeNav();
+ addEventListener('scroll',scheduleNav,{passive:true});addEventListener('resize',()=>{vwCache=0;stageBottomDoc=0;lastHeroWrite=-1;lastNavWidth=-1;scheduleNav();},{passive:true});placeNav();
  const views=[document.querySelector('#view-objects'),document.querySelector('#view-index')];
  views.forEach((b,i)=>b.addEventListener('click',()=>{
   document.querySelector('#collection-grid').classList.toggle('index-mode',i===1);
@@ -340,7 +353,13 @@
   const dt=lastTime?Math.min((now-lastTime)/1000,.04):1/60;lastTime=now;time+=dt;
   if(stageVisible&&!stage.querySelector(':focus-visible'))orbit.rotation+=dt*Math.PI*2/orbit.period;
   orbit.rotation%=Math.PI*2;
-  if(stageVisible&&now-(update.lastStage||0)>=33){update.lastStage=now;updateObjectPlay(dt);renderCylinder();}
+  // Once the hero is a quarter scrolled away, its orbit and
+  // paper-mesh canvases are off the reader's focus: stop painting
+  // them so the section slide and collection scroll get the frame
+  // budget (2026-12-28, 「ページトップから下にスクロールする時
+  // カクツクから軽くして」). Painting resumes on the way back up.
+  const heroPainting=stageVisible&&scrollY<innerHeight*.25;
+  if(heroPainting&&now-(update.lastStage||0)>=33){update.lastStage=now;updateObjectPlay(dt);renderCylinder();}
   // The collection's scroll-linked slide/depth/caption-scale writes are
   // pinned off in CSS (card translate and caption scale are forced to
   // none/1, drift no longer reads --scroll-depth), so computing and

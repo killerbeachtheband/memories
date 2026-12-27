@@ -155,7 +155,13 @@ function closeArchiveDialog(dialog){
 const palettes={'映画':'cinema','音楽':'music','アート':'art','建築':'architecture','舞台・ライブ':'live','ゲーム':'game','本':'book','その他':'other'};
 function coverMarkup(e,eager=false){
  const n=pad(entryNumbers.get(e.id));
- if(e.cover)return `<div class="cover cover-photo ${e.source==='music'?'is-album':''}" data-creator="${escapeHTML(e.creator||'')}" data-label="${escapeHTML(e.label||'')}" data-palette="${palettes[e.category]||'other'}"><img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)} — cover artwork" ${eager?'fetchpriority="high"':'loading="lazy" fetchpriority="low"'} decoding="async"><span class="photo-number" aria-hidden="true">M / ${n}</span></div>`;
+ // Cover dimensions are injected at package time (coverWidth/
+ // coverHeight) so the exact display box is reserved before the
+ // image loads: no size change or row shift while scrolling
+ // (2026-12-28, Yamashita: 「大きさはもっと前段階から調整して
+ // おいて表示してる時はぐらつかないように」).
+ const dims=e.coverWidth>0&&e.coverHeight>0?` class="has-ratio" width="${e.coverWidth}" height="${e.coverHeight}" style="--ar:${e.coverWidth}/${e.coverHeight}"`:'';
+ if(e.cover)return `<div class="cover cover-photo ${e.source==='music'?'is-album':''}" data-creator="${escapeHTML(e.creator||'')}" data-label="${escapeHTML(e.label||'')}" data-palette="${palettes[e.category]||'other'}"><img${dims} src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)} — cover artwork" ${eager?'fetchpriority="high"':'loading="lazy" fetchpriority="low"'} decoding="async"><span class="photo-number" aria-hidden="true">M / ${n}</span></div>`;
  return `<div class="cover cover-typographic palette-${palettes[e.category]||'other'}" aria-hidden="true"><span class="cover-index">${escapeHTML(e.label||'')} · M / ${n}</span><span class="real-cover-title${isJapanese(e.title)?' japanese':''}${e.title.length>28?' long-title':''}">${escapeHTML(e.title)}</span><span class="cover-creator">${escapeHTML(e.creator||'')}</span></div>`;
 }
 function inlineMarkdown(text){
@@ -351,6 +357,10 @@ function renderDetail(e){
  const scoreContext=checkedOn.length?`<span class="score-context">Checked ${checkedOn.map(v=>escapeHTML(formatDate(v))).join(', ')}. Scores may change.</span>`:'';
  document.querySelector('#detail-content').innerHTML=`<div class="detail-layout"><div class="detail-visual">${coverMarkup(e,true)}</div><div class="detail-body"><h2 id="detail-title" class="${isJapanese(e.title)?'jp':''}"${jaLang(e.title)}>${escapeHTML(e.title)}</h2>${e.originalTitle?.trim() && e.originalTitle.trim()!==e.title?`<p class="original-title"${jaLang(e.originalTitle)}>${escapeHTML(e.originalTitle)}</p>`:''}<p class="detail-creator"${jaLang(e.creator)}>${escapeHTML(e.creator||'Creator unrecorded')}</p><div class="detail-tags">${e.tags.map(t=>`<span>${escapeHTML(t)}</span>`).join('')}</div><dl class="detail-facts">${facts.map(([k,v])=>`<div><dt>${escapeHTML(k)}</dt><dd>${escapeHTML(v)}</dd></div>`).join('')}</dl><div class="source-links">${links.map(([k,u])=>`<a href="${escapeHTML(safeURL(u))}" target="_blank" rel="noopener noreferrer">${k==='リンク'?'Listen online':escapeHTML(k)} ↗</a>`).join('')}</div></div></div>${`<section class="member-reviews"><h3 class="member-reviews-heading">MEMBER REVIEWS</h3>${reviews.map(memberReviewMarkup).join('')}</section>`}${scoreContext?`<p class="detail-disclaimer">${scoreContext}</p>`:''}`;
  updateDetailNav(e);
+ // Every work starts at the top of the popup, on open and on
+ // paging alike (2026-12-28). A cancelled drag re-renders the
+ // same work and restores its scroll after this reset.
+ document.querySelector('#detail-content').scrollTop=0;
 }
 function showEntry(id,button=null){
  if(detailDialog.open)return;
