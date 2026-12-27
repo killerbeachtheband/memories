@@ -93,7 +93,6 @@ const detailArtworkTransition=(()=>{
   Object.assign(clone.style,{width:`${width}px`,height:`${height}px`});
   session.dialog.append(clone);session.clone=clone;return clone;
  }
- function textNodes(dialog){return [...dialog.querySelectorAll('.dialog-close,.detail-body,.entry-body,.member-reviews,.detail-disclaimer')];}
  function sheetOf(dialog){return dialog.querySelector('.detail-sheet')||dialog;}
  function openingFlight(session,origin,destination,duration){
   const previous=session.flight;session.flight=null;
@@ -140,8 +139,15 @@ const detailArtworkTransition=(()=>{
   (session.sourceNode||session.source).classList.add('artwork-flight-hidden');session.dialog.classList.remove('artwork-preparing');
   try{
    if(session.hero){session.hero.scene.style.visibility='visible';heroFlight(session,origin,destination);}else openingFlight(session,origin,destination,session.duration);
-   animate(session,sheetOf(session.dialog),[{backgroundColor:'transparent'},{backgroundColor:session.background}],{duration:480,delay:session.hero?100:0,easing:ease});
-   for(const node of textNodes(session.dialog))animate(session,node,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:300,delay:session.hero?330:160,easing:ease});
+   // Frame and contents are one piece: the whole sheet (paper,
+   // border, shadow, text) fades/rises together on the flight's
+   // curve. Animating background-color alone left the opaque
+   // #detail-content ground and the shadow behind as a white
+   // frame that vanished in one frame (2026-12-27, Yamashita:
+   // 「白枠だけ戻って消えちゃう」).
+   const sheet=sheetOf(session.dialog),sheetDuration=session.duration-(session.hero?140:80),sheetDelay=session.hero?100:80;
+   animate(session,sheet,[{opacity:0},{opacity:1}],{duration:sheetDuration,delay:sheetDelay,easing:'cubic-bezier(.4,0,.2,1)'});
+   animate(session,sheet,[{transform:'translateY(10px) scale(.99)'},{transform:'translateY(0) scale(1)'}],{duration:sheetDuration,delay:sheetDelay,easing:ease});
   }catch{clear(session);}
  }
  function open(dialog,button,reveal){
@@ -154,13 +160,12 @@ const detailArtworkTransition=(()=>{
   if(!visible(origin)){reveal();return;}
   if(active)clear(active);
   const position={top:scrollY,left:scrollX};
-  const background=getComputedStyle(sheetOf(dialog)).backgroundColor;
   dialog.classList.add('artwork-detail','artwork-opening','artwork-preparing');
   reveal();
   restorePage(position);
   const target=dialog.querySelector('.detail-visual img'),destination=imageBox(target,source);
   if(!destination){dialog.classList.remove('artwork-detail','artwork-opening','artwork-preparing');return;}
-  const session={dialog,source,sourceNode:heroButton||source,hero,duration:hero?700:520,target,button,position,background,phase:'preparing',animations:[],clone:null,flight:null,layoutFrame:0,width:destination.width,height:destination.height,started:performance.now()};active=session;
+  const session={dialog,source,sourceNode:heroButton||source,hero,duration:hero?700:520,target,button,position,phase:'preparing',animations:[],clone:null,flight:null,layoutFrame:0,width:destination.width,height:destination.height,started:performance.now()};active=session;
   session.onScroll=()=>retarget(session);dialog.addEventListener('scroll',session.onScroll,{passive:true});
   try{
    target.classList.add('artwork-flight-hidden');
@@ -180,8 +185,8 @@ const detailArtworkTransition=(()=>{
   const dialogBox=dialog.getBoundingClientRect();
   if(!session.source.isConnected||!visible(origin)||!visible(destination)||destination.cy<dialogBox.top||destination.cy>dialogBox.bottom){clear(session);return null;}
   const elapsed=performance.now()-session.started,wasOpening=session.phase==='opening';
-  const background=getComputedStyle(sheetOf(dialog)).backgroundColor;
-  const texts=textNodes(dialog).map(node=>[node,getComputedStyle(node).opacity]);
+  const sheetStyle=getComputedStyle(sheetOf(dialog));
+  const sheetFrom={opacity:sheetStyle.opacity,transform:sheetStyle.transform==='none'?'translateY(0) scale(1)':sheetStyle.transform};
   session.phase='closing';cancelLayout(session);cancelAnimations(session);session.clone?.remove();
   dialog.classList.remove('artwork-opening');dialog.classList.add('artwork-closing');
   session.target.classList.add('artwork-flight-hidden');
@@ -189,10 +194,14 @@ const detailArtworkTransition=(()=>{
   session.closing=new Promise(resolve=>{complete=()=>{if(session.phase==='done')return;clear(session);finish();restorePage(session.position);resolve();};});
   session.complete=complete;
   try{
-   const clone=cloneArtwork(session,destination.width,destination.height),duration=wasOpening?Math.max(160,Math.min(420,elapsed*.8)):420;
+   const clone=cloneArtwork(session,destination.width,destination.height),duration=wasOpening?Math.max(160,Math.min(340,elapsed*.8)):340;
    const flight=animate(session,clone,[{transform:pose(destination,destination.width,destination.height)},{transform:pose(origin,destination.width,destination.height)}],{duration,easing:ease});
-   animate(session,sheetOf(dialog),[{backgroundColor:background},{backgroundColor:'transparent'}],{duration,easing:'cubic-bezier(.4,0,.2,1)'});
-   for(const[node,opacity]of texts)animate(session,node,[{opacity,transform:'translateY(0)'},{opacity:0,transform:'translateY(6px)'}],{duration:Math.min(280,duration),easing:'ease-out'});
+   // Same duration, same curve as the cover flight: sheet frame
+   // and contents fade/shrink as one piece, so no white frame
+   // outlives the text or disappears a frame late.
+   const sheet=sheetOf(dialog);
+   animate(session,sheet,[{opacity:sheetFrom.opacity},{opacity:0}],{duration,easing:'cubic-bezier(.4,0,.2,1)'});
+   animate(session,sheet,[{transform:sheetFrom.transform},{transform:'translateY(8px) scale(.985)'}],{duration,easing:ease});
    flight.finished.then(complete,complete);
   }catch{complete();}
   return session.closing;

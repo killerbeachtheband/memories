@@ -1878,3 +1878,39 @@ html.detail-open,body.detail-open{overscroll-behavior:none}
    ============================================================ */
 .collection-grid:not(.index-mode) .object-card.motion-visible{will-change:auto}
 .collection-grid:not(.index-mode) .motion-visible .object-caption{will-change:auto}
+
+/* ============================================================
+   v19 — popup frame and contents close as one piece
+   (Yamashita: 「ポップアップ戻る時に白枠だけ戻って消えちゃう
+   のがスムーズじゃない」).
+   Measured closing frames (390x844): the sheet background
+   faded to alpha 0.004 while #detail-content kept its opaque
+   paper ground and the sheet shadow stayed — a white frame
+   outlived the text (gone by 280ms) and vanished in one
+   frame at dialog.close(). Fix: detail-transition.js now
+   fades/shrinks the whole .detail-sheet (opacity/transform,
+   same 340ms and curve as the cover flight), and the rules
+   below remove the separate grounds that broke the unity.
+   Colour unchanged: paper #FAF7F0.
+   ============================================================ */
+/* The sheet is the only ground; content has none of its own. */
+#detail-content{background:transparent}
+/* Nothing of the sheet shows before the opening flight starts. */
+#detail-dialog.artwork-preparing .detail-sheet{opacity:0}
+/* Sheet opacity governs the whole piece on open — no separate
+   text fade, no transparent-ground frame. */
+#detail-dialog.artwork-opening .detail-sheet{
+  background-color:var(--paper);border-color:var(--separator)}
+#detail-dialog.artwork-opening .dialog-close,
+#detail-dialog.artwork-opening .detail-body,
+#detail-dialog.artwork-opening .entry-body,
+#detail-dialog.artwork-opening .member-reviews,
+#detail-dialog.artwork-opening .detail-disclaimer{opacity:1}
+/* Border fades with the sheet instead of vanishing at close start. */
+#detail-dialog.artwork-closing .detail-sheet{border-color:var(--separator)}
+/* Scrim finishes with the 340ms closing flight. */
+#detail-dialog.artwork-closing::backdrop{
+  animation:detail-backdrop-out 340ms cubic-bezier(.4,0,.2,1) both!important}
+@media (prefers-reduced-motion:reduce){
+  #detail-dialog.artwork-closing::backdrop{animation:none!important}
+}
