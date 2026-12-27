@@ -10,11 +10,19 @@
  let layoutFrame=0,layoutStops=[],layoutStarts=[],previousPageStart=null;
  const enabled=()=>!grid.classList.contains('index-mode');
  function layoutTop(element){let top=0;for(let node=element;node;node=node.offsetParent)top+=node.offsetTop;return top;}
+ // Adaptive columns (Material 3 window classes): compact 2,
+ // medium 3, expanded 4, large 5, extra-large 6. Rows follow
+ // height: three on phones and tall tablets, two elsewhere.
+ function columns(){
+  if(phone.matches)return 2;
+  const w=typeof innerWidth==='number'?innerWidth:wide.matches?1024:700;
+  return w>=1600?6:w>=1200?5:w>=840?4:3;
+ }
+ function rowsPerPage(){return phone.matches||innerHeight>=1000?3:2;}
  function groups(){
   const cards=[...grid.children].filter(card=>card.classList.contains('object-card')),offset=layoutTop(viewport),result=[];
-  // Every two-column layout can place either visible row at the top; four columns keep full-row stops.
-  const step=wide.matches?4:2,page=wide.matches?4:phone.matches?6:4,limit=!wide.matches&&cards.length>0?Math.max(1,cards.length-2):cards.length;
-  for(let i=0;i<limit;i+=step){
+  const step=columns(),page=step*rowsPerPage();
+  for(let i=0;i<cards.length;i+=step){
    const items=cards.slice(i,i+page),top=layoutTop(items[0])-offset,end=Math.max(...items.map(card=>layoutTop(card)-offset+card.offsetHeight));
    result.push({top,end,count:items.length,start:i});
   }
@@ -35,7 +43,7 @@
   if(!enabled()){
    layoutStops=[];layoutStarts=[];grid.style.removeProperty('--collection-tail-space');viewport.style.removeProperty('--collection-row-height');viewport.style.removeProperty('--collection-cover-limit');return;
   }
-  // Four columns on a wide screen; three staggered rows on phones, two on other small screens.
+  // Column/row counts come from columns()/rowsPerPage() above.
   setLayout(root,'--collection-page-height',Math.min(innerHeight,window.visualViewport?.height||innerHeight));
   // The scroll window reaches the screen edge; resting artwork still clears the floating nav.
   const nav=document.querySelector('.central-nav'),safeBottom=parseFloat(getComputedStyle(grid).getPropertyValue('--collection-safe-bottom'))||0;
@@ -52,7 +60,7 @@
   // included, not just artwork — and leave a peek of the next row visible
   // above the pill so the collection reads as continuing.
   const peek=phone.matches?66:0,pageReserve=phone.matches?navReserve-8+peek:0;
-  const rows=wide.matches?1:phone.matches?3:2,rowHeight=Math.max(48,(viewport.clientHeight-pageReserve-32-20*(rows-1))/rows);
+  const rows=rowsPerPage(),rowHeight=Math.max(48,(viewport.clientHeight-pageReserve-32-20*(rows-1))/rows);
   setLayout(viewport,'--collection-row-height',rowHeight);
   const precedingRows=(rows-1)*(rowHeight+20),motionAllowance=phone.matches?16:24;
   setLayout(viewport,'--collection-cover-limit',Math.max(48,viewport.clientHeight-precedingRows-16-navReserve-motionAllowance));

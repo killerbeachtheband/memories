@@ -1560,3 +1560,123 @@ body::before{
   width:min(320px,100%)}
 .detail-visual .cover.cover-typographic.palette-cinema{
   width:min(260px,100%)}
+
+/* ============================================================
+   FIX 2026-12-27n — steady background while paging; adaptive
+   iPad/Web layout (Yamashita: 「横に移動するとバックグラウンド
+   が白くなったり戻ったりするから、白くならないように、変化
+   しないようにして」「デザインルールはそのままにiPad版
+   Web版でも画面に大きくレイアウトできるように調整かけて。
+   大きさを大きくするというより、レイアウトでスペースを
+   うまく使おう」).
+
+   White flash, measured: stepping added .glow-l/.glow-r,
+   which swapped the backdrop animation to hint-pop-*; when
+   the class came off 360ms later, dialog[open]::backdrop's
+   panel-backdrop animation restarted from transparent to
+   rgba(229,231,235,.85) — the background whitened, then
+   settled. The content also faded to opacity 0, exposing
+   the popup's empty paper ground. Fix: the detail backdrop
+   never animates and keeps one constant scrim colour, and
+   archive.js steps with transform only (no opacity).
+
+   Adaptive layout (Material 3 window classes; Carbon/Ant
+   grid discipline): compact <600 unchanged (phone rules,
+   6 works + peek); medium 600-839 three columns; expanded
+   840-1199 four; large 1200-1599 five; extra-large >=1600
+   six. Covers stay phone-like in size (~220px cap); the
+   space is spent on columns, gutters and stagger, not on
+   bigger artwork. Rows: three on tall screens, two on
+   landscape/Web (collection-snap.js mirrors these counts).
+   The bottom bar widens with the window (expanded
+   min(72vw,720px), large min(56vw,800px)) and the popup
+   keeps the bar's exact width — the v13/v14 intent — using
+   the extra width for a two-column reading layout (cover
+   left, information right) instead of a taller stack.
+   ============================================================ */
+/* --- Background never changes while paging --- */
+#detail-dialog::backdrop,
+#detail-dialog[open]::backdrop,
+#detail-dialog.glow-l::backdrop,
+#detail-dialog.glow-r::backdrop{
+  animation:none!important;
+  background-color:rgba(26,23,19,.42);
+  background-image:none}
+#detail-content{background:var(--paper)}
+.detail-visual .cover img{background:var(--paper)}
+
+/* --- Medium and up: spend space on layout, not size --- */
+@media(min-width:600px){
+  :root{--collection-gutter:clamp(32px,4vw,72px)}
+  .collection-windowed .collection{padding-top:20px}
+  .collection-windowed .collection{
+    padding:20px var(--collection-gutter) 0}
+  .collection-windowed .collection-viewport{
+    margin-inline:calc(-1 * var(--collection-gutter));
+    padding-inline:var(--collection-gutter)}
+  .collection-heading h2{font-size:34px}
+  .collection-windowed .collection-grid{
+    --collection-cover-height:clamp(170px,22vh,220px);
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    column-gap:clamp(28px,3vw,44px);row-gap:24px;
+    padding-top:12px}
+  .collection-windowed .collection-grid .object-card{grid-column:auto}
+  .collection-windowed .collection-grid .object-card:nth-child(n){padding-top:0}
+  .collection-windowed .collection-grid .object-card:nth-child(4n+2){padding-top:28px}
+  .collection-windowed .collection-grid .object-card:nth-child(4n+3){padding-top:10px}
+  .collection-windowed .collection-grid .object-card:nth-child(4n){padding-top:24px}
+  .collection-grid:not(.index-mode) .object-caption{margin-top:16px}
+  .collection-grid:not(.index-mode) .object-title{
+    font-size:15px;min-height:1.25em;-webkit-line-clamp:1}
+  /* Hero: title and objects use the wider field without
+     ballooning; the orbit spread comes from the JS radius. */
+  .hero-title-main{font-size:clamp(64px,7vw,96px)}
+  .hero-logo{height:20px;margin-top:22px}
+  .stage-object,.stage-object:hover,.stage-object:focus-visible{
+    width:calc(clamp(170px,17vw,260px) * var(--object-scale,1))}
+}
+/* Medium-wide (iPad portrait): bar widens, popup two-column. */
+@media(min-width:700px){
+  :root{--bar-width:min(76vw,640px)}
+  #detail-dialog[open]{
+    top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));
+    height:auto;max-height:calc(100dvh - 124px - env(safe-area-inset-bottom,0px));
+    padding-inline:32px}
+  .detail-layout{
+    display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);
+    gap:36px;align-items:start}
+  .detail-visual .cover{margin-bottom:0}
+  .detail-visual .cover img{max-height:min(46svh,420px)}
+  .member-reviews{margin-top:36px}
+}
+/* Expanded (iPad landscape): four columns, wider bar/popup. */
+@media(min-width:840px){
+  :root{--bar-width:min(72vw,720px)}
+  .collection-windowed .collection-grid{
+    grid-template-columns:repeat(4,minmax(0,1fr))}
+  .site-menu-drawer{width:min(360px,85vw);padding-right:36px}
+  .menu-dialog{width:min(520px,calc(100% - 48px))}
+  .detail-layout{
+    grid-template-columns:minmax(0,320px) minmax(0,1fr);
+    gap:40px}
+  .detail-visual .cover.cover-typographic{width:min(320px,100%)}
+  .detail-visual .cover.cover-typographic.palette-cinema{width:min(280px,100%)}
+}
+/* Large (Web): five columns; bar/popup capped at 800px so
+   the reading column stays a reading column. */
+@media(min-width:1200px){
+  :root{--bar-width:min(56vw,800px)}
+  .collection-windowed .collection-grid{
+    grid-template-columns:repeat(5,minmax(0,1fr))}
+  .detail-layout{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:48px}
+}
+/* Extra-large: six columns, same cover size. */
+@media(min-width:1600px){
+  .collection-windowed .collection-grid{
+    grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
+/* Tall tablets: three rows rest above the bar, captions included. */
+@media(min-width:600px) and (min-height:1000px){
+  .collection-windowed .collection-grid{--collection-cover-height:200px}
+}

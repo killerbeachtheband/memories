@@ -78,7 +78,7 @@ function enterDetailBarMode(){
  if(!nav||nav.classList.contains('detail-mode'))return;
  detailBarHome={parent:nav.parentNode,next:nav.nextSibling};
  detailBarSaved={width:nav.style.width,navIn:nav.style.getPropertyValue('--nav-in'),collapsed:nav.classList.contains('nav-collapsed')};
- nav.style.width=Math.min(innerWidth*.92,420)+'px';
+ nav.style.width=(innerWidth>=1200?Math.min(innerWidth*.56,800):innerWidth>=840?Math.min(innerWidth*.72,720):innerWidth>=700?Math.min(innerWidth*.76,640):Math.min(innerWidth*.92,420))+'px';
  nav.style.setProperty('--nav-in','1');
  nav.classList.remove('nav-collapsed');
  detailDialog.append(nav);
@@ -102,6 +102,7 @@ function openArchiveDialog(dialog,opener=document.activeElement){
  if(dialog.open)return;
  dialogOpeners.set(dialog,opener||document.activeElement);
  dialog.classList.remove('is-closing');if(dialog===detailDialog)enterDetailBarMode();dialog.showModal();dialog.scrollTop=0;
+ if(dialog===detailDialog){const nav=document.querySelector('.central-nav');if(nav)nav.style.width=dialog.getBoundingClientRect().width+'px';}
 }
 function closeArchiveDialog(dialog){
  if(dialogClosures.has(dialog))return dialogClosures.get(dialog);
@@ -331,6 +332,8 @@ function showEntry(id,button=null){
 }
 // A horizontal swipe steps through the collection in the order currently
 // on screen: the open detail slides out and the next one slides in.
+// Transform only, never opacity: fading the content out exposed the
+// popup's empty paper ground and read as the background flashing white.
 function detailNavList(){
  const q=search.value.trim().normalize('NFKC').toLocaleLowerCase('ja');
  const seen=new Set(),list=[];
@@ -377,11 +380,11 @@ function stepDetail(dir){
  const content=document.querySelector('#detail-content');
  const swap=()=>{
   renderDetail(next);detailDialog.scrollTop=0;content.scrollTop=0;
-  content.animate?.([{transform:`translateX(${dir*36}px)`,opacity:0},{transform:'translateX(0px)',opacity:1}],{duration:210,easing:'cubic-bezier(.22,.9,.3,1)'});
+  content.animate?.([{transform:`translateX(${dir*36}px)`},{transform:'translateX(0px)'}],{duration:210,easing:'cubic-bezier(.22,.9,.3,1)'});
  };
  if(content.animate){
   detailStepping=true;
-  const out=content.animate([{transform:'translateX(0px)',opacity:1},{transform:`translateX(${-dir*36}px)`,opacity:0}],{duration:130,easing:'ease-in'});
+  const out=content.animate([{transform:'translateX(0px)'},{transform:`translateX(${-dir*36}px)`}],{duration:130,easing:'ease-in'});
   const done=()=>{if(!detailStepping)return;detailStepping=false;swap();};
   out.onfinish=done;out.oncancel=done;
  }else swap();

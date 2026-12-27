@@ -43,7 +43,17 @@
  // Keep the reference's centered navigation on the hero, then clear the artwork.
  // Keep Index available for a future return, while exposing only Objects today.
  const collectionLayoutSwitchEnabled=false;
- let navFrame=0,heroFrame=0,heroTarget=0,heroP=0;
+ let navFrame=0,heroFrame=0,heroTarget=0,heroP=0,vwCache=0;
+ // CSS vw excludes the stable scrollbar gutter; innerWidth does not.
+ // Measure 100vw once so the bar's full width matches --bar-width
+ // (and therefore the popup) exactly on desktop browsers.
+ function cssViewportWidth(){
+  if(vwCache)return vwCache;
+  const probe=document.createElement('div');
+  probe.style.cssText='position:fixed;left:0;top:0;width:100vw;height:0;visibility:hidden;pointer-events:none';
+  document.body.append(probe);vwCache=probe.getBoundingClientRect().width;probe.remove();
+  return vwCache||innerWidth;
+ }
  function stepHero(){
   heroFrame=0;
   heroP+=(heroTarget-heroP)*.09;
@@ -57,7 +67,7 @@
   }
   const nav=document.querySelector('.central-nav');
   if(nav){
-   const e=p*p*(3-2*p),w=50+e*(Math.min(innerWidth*.92,420)-50);
+   const e=p*p*(3-2*p),vw=cssViewportWidth(),full=innerWidth>=1200?Math.min(vw*.56,800):innerWidth>=840?Math.min(vw*.72,720):innerWidth>=700?Math.min(vw*.76,640):Math.min(vw*.92,420),w=50+e*(full-50);
    nav.style.width=w+'px';
    nav.style.setProperty('--nav-in',String(Math.max(0,Math.min(1,(e-.35)/.5))));
    nav.classList.toggle('nav-collapsed',e<.5);
@@ -82,7 +92,7 @@
  const setAppHeight=()=>document.documentElement.style.setProperty('--app-height',(window.visualViewport?.height||innerHeight)+'px');
  setAppHeight();addEventListener('resize',setAppHeight);window.visualViewport?.addEventListener('resize',setAppHeight);
  document.querySelector('.central-nav')?.addEventListener('click',event=>{if(event.currentTarget.classList.contains('nav-collapsed')){event.preventDefault();document.querySelector('#collection')?.scrollIntoView({behavior:'smooth'});}});
- addEventListener('scroll',scheduleNav,{passive:true});addEventListener('resize',scheduleNav,{passive:true});placeNav();
+ addEventListener('scroll',scheduleNav,{passive:true});addEventListener('resize',()=>{vwCache=0;scheduleNav();},{passive:true});placeNav();
  const views=[document.querySelector('#view-objects'),document.querySelector('#view-index')];
  views.forEach((b,i)=>b.addEventListener('click',()=>{
   document.querySelector('#collection-grid').classList.toggle('index-mode',i===1);
