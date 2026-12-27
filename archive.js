@@ -1,7 +1,9 @@
 'use strict';
 const collectionDate=e=>Object.prototype.hasOwnProperty.call(e,'sortDate')?(e.sortDate||''):(e.experiencedDate||e.releaseDate||'');
 const registeredEntries=ARCHIVE.entries.map(e=>({...e,pageTitle:e.title,title:e.category==='映画'?(e.originalTitle?.trim()||e.title):e.title}));
-const entries=[...registeredEntries].sort((a,b)=>collectionDate(b).slice(0,10).localeCompare(collectionDate(a).slice(0,10))),grid=document.querySelector('#collection-grid'),search=document.querySelector('#search'),filters=document.querySelector('#category-filters'),detailDialog=document.querySelector('#detail-dialog'),aboutDialog=document.querySelector('#about-dialog');
+// Search text is normalized once, not rebuilt for every entry on each render/keystroke.
+for(const e of registeredEntries)e._search=[e.title,e.pageTitle,e.originalTitle,e.creator,e.category,e.label,e.note,e.member,...(e.tags||[])].join(' ').normalize('NFKC').toLocaleLowerCase('ja');
+const entries=[...registeredEntries].sort((a,b)=>collectionDate(b).slice(0,10).localeCompare(collectionDate(a).slice(0,10))),entryNumbers=new Map(entries.map((e,i)=>[e.id,i+1])),grid=document.querySelector('#collection-grid'),search=document.querySelector('#search'),filters=document.querySelector('#category-filters'),detailDialog=document.querySelector('#detail-dialog'),aboutDialog=document.querySelector('#about-dialog');
 // The grid opens in a fresh shuffle on every visit; Newest lists the latest registrations first.
 const shuffled=list=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 let sortMode='shuffle';
@@ -152,8 +154,8 @@ function closeArchiveDialog(dialog){
 }
 const palettes={'映画':'cinema','音楽':'music','アート':'art','建築':'architecture','舞台・ライブ':'live','ゲーム':'game','本':'book','その他':'other'};
 function coverMarkup(e,eager=false){
- const n=pad(entries.indexOf(e)+1);
- if(e.cover)return `<div class="cover cover-photo ${e.source==='music'?'is-album':''}" data-creator="${escapeHTML(e.creator||'')}" data-label="${escapeHTML(e.label||'')}" data-palette="${palettes[e.category]||'other'}"><img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)} — cover artwork" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async"><span class="photo-number" aria-hidden="true">M / ${n}</span></div>`;
+ const n=pad(entryNumbers.get(e.id));
+ if(e.cover)return `<div class="cover cover-photo ${e.source==='music'?'is-album':''}" data-creator="${escapeHTML(e.creator||'')}" data-label="${escapeHTML(e.label||'')}" data-palette="${palettes[e.category]||'other'}"><img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)} — cover artwork" ${eager?'fetchpriority="high"':'loading="lazy" fetchpriority="low"'} decoding="async"><span class="photo-number" aria-hidden="true">M / ${n}</span></div>`;
  return `<div class="cover cover-typographic palette-${palettes[e.category]||'other'}" aria-hidden="true"><span class="cover-index">${escapeHTML(e.label||'')} · M / ${n}</span><span class="real-cover-title${isJapanese(e.title)?' japanese':''}${e.title.length>28?' long-title':''}">${escapeHTML(e.title)}</span><span class="cover-creator">${escapeHTML(e.creator||'')}</span></div>`;
 }
 function inlineMarkdown(text){
@@ -243,13 +245,13 @@ function updateFilterButtons(){
 }
 function cardMarkup(e){
  const date=collectionDate(e);
- if(document.documentElement.dataset.edition==='floating')return `<article class="object-card"><button class="object-open" data-entry="${e.id}" aria-label="Read the note: ${escapeHTML(e.title)}"><span class="object-index">${pad(entries.indexOf(e)+1)}</span>${coverMarkup(e)}<span class="object-caption"><span class="object-title"${isJapanese(e.title)?' lang="ja"':''}>${escapeHTML(e.title)}</span><span class="object-label">${e.label}${e.member?` · ${escapeHTML(e.member)}`:''}</span><span class="object-rating">${escapeHTML(ratingText(e))}</span></span><span class="hover-label" aria-hidden="true">Open ↗</span></button></article>`;
+ if(document.documentElement.dataset.edition==='floating')return `<article class="object-card"><button class="object-open" data-entry="${e.id}" aria-label="Read the note: ${escapeHTML(e.title)}"><span class="object-index">${pad(entryNumbers.get(e.id))}</span>${coverMarkup(e)}<span class="object-caption"><span class="object-title"${isJapanese(e.title)?' lang="ja"':''}>${escapeHTML(e.title)}</span><span class="object-label">${e.label}${e.member?` · ${escapeHTML(e.member)}`:''}</span><span class="object-rating">${escapeHTML(ratingText(e))}</span></span><span class="hover-label" aria-hidden="true">Open ↗</span></button></article>`;
  return `<article class="object-card"><button class="object-open" data-entry="${e.id}" aria-label="Read the note: ${escapeHTML(e.title)}">${coverMarkup(e)}<div class="card-content"><div class="object-meta"><span>${e.label}</span><span>${date?`${(e.dateLabel||'').replace(/ ON$/,'')||(e.source==='music'?'RELEASED':'EXPERIENCED')} ${formatDate(date)}`:'UNDATED'}</span></div><h3 class="object-title${isJapanese(e.title)?' jp':''}"${isJapanese(e.title)?' lang="ja"':''}>${escapeHTML(e.title)}</h3><p class="object-creator">${escapeHTML(e.creator||'Creator unrecorded')}</p><p class="card-excerpt${e.note?'':' is-empty'}"${isJapanese(e.note)?' lang="ja"':''}>${escapeHTML(e.note||'No note.')}</p><div class="object-bottom"><span class="card-rating">${escapeHTML(ratingText(e))}</span><span class="card-read">Read note <span class="card-arrow" aria-hidden="true">↗</span></span></div></div></button></article>`;
 }
 function render(append=false,focusAdded=false){
  if(!append)document.querySelector('#load-status').textContent='';
  const q=search.value.trim().normalize('NFKC').toLocaleLowerCase('ja');
- let visible=displayEntries.filter(e=>matchesCollectionFilter(e)&&matchesRating(e)&&(activeMember==='all'||e.member===activeMember)&&[e.title,e.pageTitle,e.originalTitle,e.creator,e.category,e.label,e.note,e.member,...e.tags].join(' ').normalize('NFKC').toLocaleLowerCase('ja').includes(q));
+ let visible=displayEntries.filter(e=>matchesCollectionFilter(e)&&matchesRating(e)&&(activeMember==='all'||e.member===activeMember)&&(e._search??'').includes(q));
  const shown=visible.slice(0,displayLimit);
  const previousCount=append?grid.children.length:0;
  // Keep existing DOM, image state, reveal state and scroll position when extending.
@@ -367,7 +369,7 @@ function detailNavList(){
  const seen=new Set(),list=[];
  for(const e of displayEntries){
   if(!matchesCollectionFilter(e)||!matchesRating(e)||(activeMember!=='all'&&e.member!==activeMember))continue;
-  if(![e.title,e.pageTitle,e.originalTitle,e.creator,e.category,e.label,e.note,e.member,...e.tags].join(' ').normalize('NFKC').toLocaleLowerCase('ja').includes(q))continue;
+  if(!(e._search??'').includes(q))continue;
   const key=workKey(e);if(seen.has(key))continue;seen.add(key);list.push(e);
  }
  return list;

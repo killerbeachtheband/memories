@@ -4,11 +4,12 @@
  const objectCount=15;
  function drawStage(){
   const pool=entries.filter(e=>typeof e.rating==='number'&&typeof e.cover==='string'&&e.cover.trim().length>0);
+  const numbers=new Map(entries.map((e,i)=>[e.id,i+1]));
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   stage.innerHTML=pool.slice(0,objectCount).map((e,i)=>{
    const material=e.category==='音楽'?'is-disc':e.category==='映画'?'is-poster':e.category==='アート'?'is-framed':'';
-   const art=e.cover?`<img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)}" draggable="false" decoding="async">`:`<span class="stage-title">${escapeHTML(e.title)}</span>`;
-   return `<button class="stage-object object-${i+1} ${material}${e.cover?'':' is-text'}" style="--arrival:${i*55}ms;--object-scale:${(.82+Math.random()*.42).toFixed(3)}" data-entry="${e.id}" data-title="${escapeHTML(e.title)}" data-medium="${escapeHTML(e.category)}" aria-label="Read the note: ${escapeHTML(e.title)}"><span class="floating-art"><span class="object-face">${art}</span><span class="object-back" aria-hidden="true"><span class="back-label">${escapeHTML(e.title)}</span></span><span class="stage-label">${pad(entries.indexOf(e)+1)} / ${e.label}</span></span></button>`;
+   const art=e.cover?`<img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)}" draggable="false" decoding="async" fetchpriority="high">`:`<span class="stage-title">${escapeHTML(e.title)}</span>`;
+   return `<button class="stage-object object-${i+1} ${material}${e.cover?'':' is-text'}" style="--arrival:${i*55}ms;--object-scale:${(.82+Math.random()*.42).toFixed(3)}" data-entry="${e.id}" data-title="${escapeHTML(e.title)}" data-medium="${escapeHTML(e.category)}" aria-label="Read the note: ${escapeHTML(e.title)}"><span class="floating-art"><span class="object-face">${art}</span><span class="object-back" aria-hidden="true"><span class="back-label">${escapeHTML(e.title)}</span></span><span class="stage-label">${pad(numbers.get(e.id))} / ${e.label}</span></span></button>`;
   }).join('');
  }
  drawStage();
@@ -44,6 +45,7 @@
  // Keep Index available for a future return, while exposing only Objects today.
  const collectionLayoutSwitchEnabled=false;
  let navFrame=0,heroFrame=0,heroTarget=0,heroP=0,vwCache=0;
+ const heroEl=document.querySelector('.hero-title'),navEl=document.querySelector('.central-nav'),stageEl=document.querySelector('.object-stage');
  // CSS vw excludes the stable scrollbar gutter; innerWidth does not.
  // Measure 100vw once so the bar's full width matches --bar-width
  // (and therefore the popup) exactly on desktop browsers.
@@ -58,14 +60,14 @@
   heroFrame=0;
   heroP+=(heroTarget-heroP)*.09;
   if(Math.abs(heroTarget-heroP)<.001)heroP=heroTarget;
-  const hero=document.querySelector('.hero-title'),p=heroP;
+  const hero=heroEl,p=heroP;
   if(hero){
    const drop=p*(innerHeight*.5-42);
    hero.style.transform=`translate(-50%,calc(-50% + ${drop}px)) scale(${1-p*.72})`;
    hero.style.opacity=String(1-Math.max(0,(p-.04)/.28));
    hero.style.visibility=p>=1?'hidden':'visible';
   }
-  const nav=document.querySelector('.central-nav');
+  const nav=navEl;
   if(nav&&!nav.classList.contains('detail-mode')&&!nav.classList.contains('detail-returning')){
    const e=p*p*(3-2*p),vw=cssViewportWidth(),full=innerWidth>=1200?Math.min(vw*.60,880):innerWidth>=840?Math.min(vw*.76,780):innerWidth>=700?Math.min(vw*.80,700):Math.min(vw*.94,440),w=50+e*(full-50);
    nav.style.width=w+'px';
@@ -76,12 +78,13 @@
  }
  function placeNav(){
   navFrame=0;
-  const nav=document.querySelector('.central-nav'),layout=nav.querySelector('.collection-layout');
-  const stage=document.querySelector('.object-stage'),stageRect=stage.getBoundingClientRect();
+  const nav=navEl,layout=nav.querySelector('.collection-layout');
+  const stageRect=stageEl.getBoundingClientRect();
   const docked=stageRect.bottom<innerHeight*.6;
-  nav.classList.toggle('nav-docked',docked);layout.hidden=!collectionLayoutSwitchEnabled||!docked;
+  if(nav.classList.contains('nav-docked')!==docked)nav.classList.toggle('nav-docked',docked);
+  layout.hidden=!collectionLayoutSwitchEnabled||!docked;
   // Hero title slides down and shrinks into the bottom bar as you scroll.
-  const hero=document.querySelector('.hero-title');
+  const hero=heroEl;
   if(hero){
    // Eased, lagging progress so the title drifts down slowly enough to see.
    heroTarget=Math.min(1,Math.max(0,(innerHeight*.85-stageRect.bottom)/(innerHeight*.85)));
@@ -200,7 +203,10 @@
   for(const item of galleryModels.keys())if(!item.isConnected)galleryModels.delete(item);
   requestFrame();
  }
- function queueGalleryMeasure(){if(!galleryMeasureFrame)galleryMeasureFrame=requestAnimationFrame(measureGallery);}
+ // Gallery geometry fed only the removed scroll-linked writes; measuring
+ // every card (computed style + offset chain) on each append/resize was
+ // a long task during scroll. Keep the function for reference, unqueued.
+ function queueGalleryMeasure(){}
  function measure(){
   const width=field.clientWidth,height=field.clientHeight;
   if(width===measuredWidth&&height===measuredHeight){requestFrame();return;}
@@ -335,26 +341,12 @@
   if(stageVisible&&!stage.querySelector(':focus-visible'))orbit.rotation+=dt*Math.PI*2/orbit.period;
   orbit.rotation%=Math.PI*2;
   if(stageVisible&&now-(update.lastStage||0)>=33){update.lastStage=now;updateObjectPlay(dt);renderCylinder();}
-  const galleryWrites=[];let galleryMoving=false;
-  const windowed=root.classList.contains('collection-windowed'),collectionViewport=document.querySelector('#collection-viewport');
-  const position=scrollY+(windowed?collectionViewport.scrollTop:0),viewport=innerHeight;
-  if(!grid.classList.contains('index-mode'))for(const item of visible){
-   const model=galleryModels.get(item);if(!model)continue;
-   const target=galleryTarget(model,position,viewport);
-   if(model.pose&&item.matches(':hover,:focus-within'))target.depth=model.pose.depth;
-   model.pose=followGallery(model.pose,target,dt);
-   galleryMoving=galleryUnsettled(model.pose,target)||galleryMoving;
-   galleryWrites.push(model);
-  }
-  // All geometry is cached outside the animation loop; batch only composite updates here.
-  for(const model of galleryWrites){
-   const {item,caption,pose,written}=model;
-   const values={'--slide-x':`${pose.x.toFixed(3)}px`,'--slide-y':`${pose.y.toFixed(3)}px`,'--scroll-depth':`${pose.depth.toFixed(3)}px`,'--caption-scale':pose.scale.toFixed(5)};
-   for(const [key,value]of Object.entries(values))if(written[key]!==value){
-    (key==='--caption-scale'?caption:item)?.style.setProperty(key,value);written[key]=value;
-   }
-  }
-  if(stageVisible||galleryMoving)requestFrame();
+  // The collection's scroll-linked slide/depth/caption-scale writes are
+  // pinned off in CSS (card translate and caption scale are forced to
+  // none/1, drift no longer reads --scroll-depth), so computing and
+  // writing them every frame was pure cost during collection scroll.
+  // Cover drift itself is a CSS animation and needs no JS frames.
+  if(stageVisible)requestFrame();
  }
  function hideTooltip(){tooltip.classList.remove('visible');}
  function endDrag(event){

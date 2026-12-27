@@ -5,8 +5,11 @@ import hashlib
 import warnings
 from PIL import Image, ImageOps
 
-MAX_EDGE = 1200
-QUALITY = 88
+# Covers display at most ~380 CSS px wide (popup column) and ~260px on
+# the hero stage, so an 800px edge still covers 2x retina there while
+# roughly halving the bytes of the previous 1200px/q88 output.
+MAX_EDGE = 800
+QUALITY = 82
 
 
 def optimize_cover(root, destination, relative):
@@ -14,7 +17,7 @@ def optimize_cover(root, destination, relative):
     if path.is_absolute() or ".." in path.parts or not path.as_posix().startswith("assets/covers/"):
         raise ValueError("Invalid local artwork path")
     original = (root / path).read_bytes()
-    digest = hashlib.sha256(original + b"memories-1200-q88-v1").hexdigest()[:12]
+    digest = hashlib.sha256(original + b"memories-800-q82-v2").hexdigest()[:12]
     stem = f"assets/covers/{path.stem}-{digest}"
     data, extension = original, path.suffix
     try:

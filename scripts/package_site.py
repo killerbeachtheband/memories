@@ -7,6 +7,46 @@ import json
 from image_assets import optimize_cover
 
 
+def minify_css(css):
+    """Conservative CSS minification for the deployed copy only.
+
+    The source stylesheet accumulates override layers with long comments
+    (about a fifth of its bytes). Strip comments and collapse whitespace
+    outside strings; keep single spaces where CSS needs them (descendant
+    selectors, calc() operators, media-query keywords).
+    """
+    out = []
+    strings = []
+    i, n = 0, len(css)
+    while i < n:
+        ch = css[i]
+        if ch in "\"'":
+            j = i + 1
+            while j < n and css[j] != ch:
+                j += 2 if css[j] == "\\" else 1
+            strings.append(css[i:j + 1])
+            out.append(f"\x00{len(strings) - 1}\x00")
+            i = j + 1
+        elif css.startswith("/*", i):
+            end = css.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            out.append(" ")
+        elif ch.isspace():
+            j = i
+            while j < n and css[j].isspace():
+                j += 1
+            out.append(" ")
+            i = j
+        else:
+            out.append(ch)
+            i += 1
+    css = "".join(out)
+    css = re.sub(r"\s*([{}:;,>])\s*", r"\1", css)
+    css = css.replace(";}", "}")
+    css = re.sub(r"\x00(\d+)\x00", lambda m: strings[int(m[1])], css)
+    return css.strip()
+
+
 def read_archive(path):
     raw = path.read_text(encoding="utf-8")
     return json.loads(raw[raw.index("{"):].strip().removesuffix(";"))
@@ -18,10 +58,13 @@ if dest.exists():
         raise ValueError("Refusing to clean an output directory outside the repository")
     shutil.rmtree(dest)
 dest.mkdir(exist_ok=True)
-for name in ("index.html", "floating.css", "reference-tokens.css", "archive.js", "paper.js", "section-scroll.js", "detail-transition.js", "collection-snap.js", "floating.js", "data.js", "killer-beach-logo.png", ".nojekyll", "assets/inter.ttf", "assets/Inter-OFL.txt"):
+for name in ("index.html", "floating.css", "reference-tokens.css", "archive.js", "paper.js", "section-scroll.js", "detail-transition.js", "collection-snap.js", "floating.js", "data.js", "killer-beach-logo.png", ".nojekyll"):
     out = dest / name
     out.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(root / name, out)
+    if name.endswith(".css"):
+        out.write_text(minify_css((root / name).read_text(encoding="utf-8")), encoding="utf-8")
+    else:
+        shutil.copyfile(root / name, out)
 archive = read_archive(root / "data.js")
 original_bytes = published_bytes = 0
 for entry in archive["entries"]:
