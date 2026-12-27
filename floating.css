@@ -1088,3 +1088,36 @@ dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;
   .object-open:hover .cover img{box-shadow:0 2px 4px rgba(26,23,19,.10),0 14px 32px rgba(26,23,19,.16)}
 }
 .site-menu-drawer .dialog-close{font-size:0;line-height:0;color:transparent}
+
+/* ============================================================
+   FIX 2026-12-27e — bare close glyphs (Yamashita:
+   「バツの周りの丸とか四角の枠は消していいよ全部」).
+   No circle, no frame, no shadow: the x alone, sized up for
+   findability. 44px hit area kept invisibly via ::after.
+   Focus ring (keyboard only) is untouched.
+   ============================================================ */
+.dialog-close,.request-back,
+.detail-dialog>.dialog-close,
+.site-menu-drawer .dialog-close{
+  background:transparent;border:0;box-shadow:none;border-radius:0;
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+.dialog-close:hover,.request-back:hover,
+.detail-dialog>.dialog-close:hover,
+.site-menu-drawer .dialog-close:hover{background:transparent}
+.dialog-close::before,.request-back::before,
+.detail-dialog>.dialog-close::before{
+  font-size:20px;font-weight:400;color:#1A1713}
+.site-menu-drawer .dialog-close::before{color:#F5F0E8}
+.dialog-close:active,.request-back:active,
+.detail-dialog>.dialog-close:active,
+.site-menu-drawer .dialog-close:active{
+  transform:scale(.94);opacity:.55}
+@media (prefers-reduced-motion:reduce){
+  .dialog-close:active,.request-back:active,
+  .detail-dialog>.dialog-close:active,
+  .site-menu-drawer .dialog-close:active{transform:none}
+}
+/* Dialog autofocus lands on the close button, so its square
+   focus outline read as a frame around the x. No outline on
+   close buttons (Yamashita: frames all gone). */
+.dialog-close:focus-visible,.request-back:focus-visible{outline:none}
