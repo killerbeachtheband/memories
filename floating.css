@@ -1914,3 +1914,75 @@ html.detail-open,body.detail-open{overscroll-behavior:none}
 @media (prefers-reduced-motion:reduce){
   #detail-dialog.artwork-closing::backdrop{animation:none!important}
 }
+
+/* ============================================================
+   v20 (2026-12-28, Yamashita) — soft popup rise/fade, stable
+   cover sizes, lighter hero-to-collection scroll.
+   「もっとふわっと消えていいよゆっくり」
+   「タップするとその画像が大きくなってみたいな仕様だけど、
+     それやめてふわっとポップアップ立ち上がっていいよ」
+   「ポップアップは毎回スクロールトップから始まるように」
+   「ページトップから下にスクロールする時カクツクから軽く」
+   「スクロールがめんの画像の大きさが変わったりする時が
+     あったり、おもいときがあるから、から軽くして、大きさは
+     もっと前段階から調整しておいて表示してる時はぐらつか
+     ないように」
+   Open: whole sheet fades/rises 480ms (no artwork flight).
+   Close: whole sheet fades/sinks 560ms, scrim on same timing;
+   the v19 unity (no white frame) is kept. Paper #FAF7F0 same.
+   ============================================================ */
+#detail-dialog.artwork-opening:not(.artwork-preparing)::backdrop{
+  animation:detail-backdrop-in 480ms cubic-bezier(.22,1,.36,1) both!important}
+#detail-dialog.artwork-closing::backdrop{
+  animation:detail-backdrop-out 560ms cubic-bezier(.4,0,.2,1) both!important}
+/* The sheet ground is present from the first opening frame;
+   only its opacity/transform animate (detail-transition.js). */
+#detail-dialog.artwork-opening .detail-sheet{
+  background-color:var(--paper);border-color:var(--separator)}
+/* Bar contents crossfade back over the slower close. */
+.central-nav.detail-mode.detail-leaving .detail-nav,
+.central-nav.detail-mode.detail-leaving .nav-hamburger,
+.central-nav.detail-mode.detail-leaving .nav-shuffle,
+.central-nav.detail-mode.detail-leaving .menu-trigger{
+  transition:opacity 420ms cubic-bezier(.23,1,.32,1),
+    transform 420ms cubic-bezier(.23,1,.32,1),
+    visibility 0s linear 0s}
+.central-nav.detail-mode.detail-leaving .detail-nav{
+  transition:opacity 420ms cubic-bezier(.23,1,.32,1),
+    transform 420ms cubic-bezier(.23,1,.32,1),
+    visibility 0s linear 420ms}
+
+/* --- Cover size reserved before load ---
+   --ar (width/height) is injected per cover at package time.
+   Display width = min(column, height-cap x ratio), so height =
+   min(cap, column/ratio): exactly the previous natural-shape
+   result, but the box exists before the bitmap arrives and
+   never changes while scrolling. */
+.collection-grid:not(.index-mode) .cover{
+  --cover-cap:min(var(--collection-cover-height,210px),
+    var(--collection-cover-limit,210px),
+    max(48px,calc(var(--collection-row-height,300px) - 66px)))}
+.collection-grid:not(.index-mode) .cover img.has-ratio{
+  width:min(100%,calc(var(--cover-cap) * var(--ar)));
+  height:auto;aspect-ratio:var(--ar);max-height:none}
+.detail-visual .cover{--cover-cap:min(52svh,460px)}
+.detail-visual .cover img.has-ratio{
+  width:min(100%,calc(var(--cover-cap) * var(--ar)));
+  height:auto;aspect-ratio:var(--ar);max-height:none}
+.stage-object img.has-ratio{aspect-ratio:var(--ar)}
+.stage-object.is-disc img.has-ratio{aspect-ratio:1}
+
+/* --- Scroll weight ---
+   Drift will-change held a compositor layer per cover; the
+   animation is transform-only and only runs when visible.
+   Bar frost blur 20px -> 14px: same material read, cheaper
+   repaint while the pill morphs over moving covers. */
+.objects-motion-ready .collection-grid:not(.index-mode) .cover{
+  will-change:auto}
+.central-nav{
+  -webkit-backdrop-filter:blur(14px) saturate(1.35);
+  backdrop-filter:blur(14px) saturate(1.35)}
+@media (prefers-reduced-motion:reduce){
+  #detail-dialog.artwork-opening::backdrop,
+  #detail-dialog.artwork-closing::backdrop{animation:none!important}
+}

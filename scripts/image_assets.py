@@ -20,15 +20,18 @@ def optimize_cover(root, destination, relative):
     digest = hashlib.sha256(original + b"memories-800-q82-v2").hexdigest()[:12]
     stem = f"assets/covers/{path.stem}-{digest}"
     data, extension = original, path.suffix
+    width = height = None
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(BytesIO(original)) as image:
+                width, height = ImageOps.exif_transpose(image).size
                 # Animated artwork keeps every original frame and its timing.
                 if not getattr(image, "is_animated", False):
                     icc = image.info.get("icc_profile")
                     image = ImageOps.exif_transpose(image)
                     image.thumbnail((MAX_EDGE, MAX_EDGE), Image.Resampling.LANCZOS)
+                    width, height = image.size
                     image = image.convert("RGBA" if "A" in image.getbands() or "transparency" in image.info else "RGB")
                     output = BytesIO()
                     options = {"icc_profile": icc} if icc else {}
@@ -42,4 +45,6 @@ def optimize_cover(root, destination, relative):
     out = destination / result
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(data)
-    return result, len(original), len(data)
+    # Final pixel dimensions let the page reserve each cover's exact
+    # display box before it loads (no scroll-time size changes).
+    return result, len(original), len(data), width, height
