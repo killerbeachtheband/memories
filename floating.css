@@ -1680,3 +1680,102 @@ body::before{
 @media(min-width:600px) and (min-height:1000px){
   .collection-windowed .collection-grid{--collection-cover-height:200px}
 }
+
+/* ============================================================
+   FIX 2026-12-27o — popup centred by growing up and out;
+   smooth close; background locked (Yamashita: 「iPad版は
+   縦型になった時にポップアップがしたのほうに出ちゃうから
+   どのフォーマットでもちゃんと真ん中付近に出るようにして。
+   下のバーとの距離は変えたくないから全体を上、横に大きく
+   してバランス取ろう。これは全フォーマット適応して」
+   「ポップアップ戻る時カクツクから、スムーズにふわっと
+   戻って。下のバーも同じ」「ポップアップ出てる時後ろの
+   画面さわれちゃうのはダメ。動かないようにね」).
+
+   Measured before: iPad portrait popup centre sat +231px
+   below screen centre (content-height sheet anchored to the
+   bar); Web +51px, iPad landscape +21px, phone -30px.
+   Fix: the popup's bottom edge stays exactly where it was
+   (gap to the bar unchanged: 13px phone, 25px above), and
+   the popup grows upward to a 16px top margin and sideways
+   with a wider bar, so its centre lands within ~40px of
+   screen centre at every format and the popup/bar pair
+   reads as one centred unit. Cover column and padding grow
+   with the width so the extra space is layout, not air.
+
+   Close jank, measured causes: (1) the backdrop scrim was
+   constant then vanished in one frame at dialog.close();
+   (2) the bar's width snapped back to its saved value in
+   the same frame its contents crossfaded; (3) floating.js
+   kept rewriting the bar width from scroll progress while
+   the popup was open. Fix: backdrop fades out over the
+   closing flight, bar width transitions only during
+   enter/leave (.detail-returning), and the scroll morph
+   leaves the bar alone in detail mode.
+
+   Background lock: archive.js holds the shared scroll lock
+   (same as drawer/request) while the popup is open, the
+   dialog takes no touch scrolling outside its content, and
+   overscroll chaining is off — backdrop drags, wheel and
+   keys cannot move the page behind; closing restores the
+   exact scroll position.
+   ============================================================ */
+/* --- Grow sideways: wider bar, popup keeps its exact width --- */
+:root{--bar-width:min(94vw,440px)}
+.central-nav{width:var(--bar-width);left:50vw}
+#detail-dialog[open]{left:0;right:auto;margin-inline:calc(50vw - var(--bar-width)/2)}
+/* --- Grow upward: bottom edge (bar gap) unchanged, top 16px --- */
+#detail-dialog[open]{
+  top:calc(16px + env(safe-area-inset-top,0px));
+  bottom:calc(76px + env(safe-area-inset-bottom,0px));
+  height:auto;max-height:none}
+@media(min-width:700px){
+  :root{--bar-width:min(80vw,700px)}
+  #detail-dialog[open]{
+    top:calc(16px + env(safe-area-inset-top,0px));
+    bottom:calc(92px + env(safe-area-inset-bottom,0px));
+    height:auto;max-height:none;padding-inline:36px}
+  .detail-layout{grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:40px}
+  .detail-visual .cover img{max-height:min(52svh,460px)}
+}
+@media(min-width:840px){
+  :root{--bar-width:min(76vw,780px)}
+  #detail-dialog[open]{padding-inline:40px}
+  .detail-layout{grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:44px}
+}
+@media(min-width:1200px){
+  :root{--bar-width:min(60vw,880px)}
+  .detail-layout{grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:48px}
+}
+/* --- Background cannot be touched or scrolled behind --- */
+#detail-dialog{touch-action:none;overscroll-behavior:none}
+#detail-content{touch-action:pan-y;overscroll-behavior:contain}
+html.detail-open,body.detail-open{overscroll-behavior:none}
+/* --- Smooth close: scrim fades with the flight, not after --- */
+@keyframes detail-backdrop-in{
+  from{background-color:rgba(26,23,19,0)}
+  to{background-color:rgba(26,23,19,.42)}}
+@keyframes detail-backdrop-out{
+  from{background-color:rgba(26,23,19,.42)}
+  to{background-color:rgba(26,23,19,0)}}
+#detail-dialog.artwork-opening:not(.artwork-preparing)::backdrop{
+  animation:detail-backdrop-in 320ms cubic-bezier(.23,1,.32,1) both!important}
+#detail-dialog.artwork-closing::backdrop{
+  animation:detail-backdrop-out 380ms cubic-bezier(.23,1,.32,1) both!important}
+#detail-dialog[open].is-closing{
+  animation:panel-close 260ms cubic-bezier(.23,1,.32,1) both}
+#detail-dialog[open].is-closing::backdrop{
+  animation:detail-backdrop-out 260ms cubic-bezier(.23,1,.32,1) both!important}
+/* --- Bar width eases only while entering/leaving detail mode;
+   the scroll-driven pill morph stays transition-free. --- */
+.central-nav.detail-returning{
+  transition:width 280ms cubic-bezier(.23,1,.32,1),
+    opacity .3s ease,visibility .3s,
+    transform .45s cubic-bezier(.2,.75,.2,1)}
+@media (prefers-reduced-motion:reduce){
+  #detail-dialog.artwork-opening:not(.artwork-preparing)::backdrop,
+  #detail-dialog.artwork-closing::backdrop,
+  #detail-dialog[open].is-closing::backdrop{animation:none!important}
+  #detail-dialog[open].is-closing{animation:none}
+  .central-nav.detail-returning{transition:none}
+}

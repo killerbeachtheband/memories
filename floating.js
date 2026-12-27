@@ -66,8 +66,8 @@
    hero.style.visibility=p>=1?'hidden':'visible';
   }
   const nav=document.querySelector('.central-nav');
-  if(nav){
-   const e=p*p*(3-2*p),vw=cssViewportWidth(),full=innerWidth>=1200?Math.min(vw*.56,800):innerWidth>=840?Math.min(vw*.72,720):innerWidth>=700?Math.min(vw*.76,640):Math.min(vw*.92,420),w=50+e*(full-50);
+  if(nav&&!nav.classList.contains('detail-mode')&&!nav.classList.contains('detail-returning')){
+   const e=p*p*(3-2*p),vw=cssViewportWidth(),full=innerWidth>=1200?Math.min(vw*.60,880):innerWidth>=840?Math.min(vw*.76,780):innerWidth>=700?Math.min(vw*.80,700):Math.min(vw*.94,440),w=50+e*(full-50);
    nav.style.width=w+'px';
    nav.style.setProperty('--nav-in',String(Math.max(0,Math.min(1,(e-.35)/.5))));
    nav.classList.toggle('nav-collapsed',e<.5);

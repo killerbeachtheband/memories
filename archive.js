@@ -72,13 +72,19 @@ const dialogClosures=new WeakMap(),dialogOpeners=new WeakMap();
 // glass pill stays exactly where it was, only its contents crossfade
 // from hamburger/Shuffle/Sort to prev / position / next. On close it
 // moves back and crossfades to the normal controls in place.
-let detailBarHome=null,detailBarSaved=null;
+let detailBarHome=null,detailBarSaved=null,detailLocked=false,detailBarTimer=0;
+function easeDetailBarWidth(nav){
+ nav.classList.add('detail-returning');
+ clearTimeout(detailBarTimer);
+ detailBarTimer=setTimeout(()=>nav.classList.remove('detail-returning'),320);
+}
 function enterDetailBarMode(){
  const nav=document.querySelector('.central-nav');
  if(!nav||nav.classList.contains('detail-mode'))return;
  detailBarHome={parent:nav.parentNode,next:nav.nextSibling};
  detailBarSaved={width:nav.style.width,navIn:nav.style.getPropertyValue('--nav-in'),collapsed:nav.classList.contains('nav-collapsed')};
- nav.style.width=(innerWidth>=1200?Math.min(innerWidth*.56,800):innerWidth>=840?Math.min(innerWidth*.72,720):innerWidth>=700?Math.min(innerWidth*.76,640):Math.min(innerWidth*.92,420))+'px';
+ easeDetailBarWidth(nav);void nav.offsetWidth;
+ nav.style.width=(innerWidth>=1200?Math.min(innerWidth*.60,880):innerWidth>=840?Math.min(innerWidth*.76,780):innerWidth>=700?Math.min(innerWidth*.80,700):Math.min(innerWidth*.94,440))+'px';
  nav.style.setProperty('--nav-in','1');
  nav.classList.remove('nav-collapsed');
  detailDialog.append(nav);
@@ -88,11 +94,16 @@ function leaveDetailBarMode(){
  const nav=document.querySelector('.central-nav');
  if(!nav)return;
  if(detailBarHome){detailBarHome.parent.insertBefore(nav,detailBarHome.next);detailBarHome=null;}
+ easeDetailBarWidth(nav);
  requestAnimationFrame(()=>{
   nav.classList.remove('detail-mode');
   if(detailBarSaved){
-   nav.style.width=detailBarSaved.width;
-   if(detailBarSaved.navIn)nav.style.setProperty('--nav-in',detailBarSaved.navIn);
+   if(detailBarSaved.collapsed){
+    nav.style.width=detailBarSaved.width;
+    if(detailBarSaved.navIn)nav.style.setProperty('--nav-in',detailBarSaved.navIn);
+   }else{
+    nav.style.width='';nav.style.setProperty('--nav-in','1');
+   }
    nav.classList.toggle('nav-collapsed',detailBarSaved.collapsed);
    detailBarSaved=null;
   }
@@ -101,7 +112,9 @@ function leaveDetailBarMode(){
 function openArchiveDialog(dialog,opener=document.activeElement){
  if(dialog.open)return;
  dialogOpeners.set(dialog,opener||document.activeElement);
- dialog.classList.remove('is-closing');if(dialog===detailDialog)enterDetailBarMode();dialog.showModal();dialog.scrollTop=0;
+ dialog.classList.remove('is-closing');
+ if(dialog===detailDialog&&!detailLocked){detailLocked=true;document.documentElement.classList.add('detail-open');document.body.classList.add('detail-open');if(window.__lockScroll)window.__lockScroll();}
+ if(dialog===detailDialog)enterDetailBarMode();dialog.showModal();dialog.scrollTop=0;
  if(dialog===detailDialog){const nav=document.querySelector('.central-nav');if(nav)nav.style.width=dialog.getBoundingClientRect().width+'px';}
 }
 function closeArchiveDialog(dialog){
@@ -109,6 +122,7 @@ function closeArchiveDialog(dialog){
  if(!dialog.open)return Promise.resolve();
  const finish=()=>{
   dialog.close();dialog.classList.remove('is-closing');if(dialog===detailDialog)leaveDetailBarMode();
+  if(dialog===detailDialog&&detailLocked){detailLocked=false;document.documentElement.classList.remove('detail-open');document.body.classList.remove('detail-open');if(window.__unlockScroll)window.__unlockScroll();}
   const opener=dialogOpeners.get(dialog);if(opener?.isConnected)opener.focus({preventScroll:true});
  };
  if(!floatingEdition||matchMedia('(prefers-reduced-motion: reduce)').matches){if(typeof detailArtworkTransition!=='undefined')detailArtworkTransition.cancel(dialog);finish();return Promise.resolve();}
@@ -118,7 +132,7 @@ function closeArchiveDialog(dialog){
  }
  const closing=new Promise(resolve=>{
   dialog.classList.add('is-closing');
-  setTimeout(()=>{finish();dialogClosures.delete(dialog);resolve();},160);
+  setTimeout(()=>{finish();dialogClosures.delete(dialog);resolve();},260);
  });
  dialogClosures.set(dialog,closing);return closing;
 }
@@ -402,6 +416,16 @@ if(detailDialog){
   const dx=event.changedTouches[0].clientX-touchX,dy=event.changedTouches[0].clientY-touchY;touchX=null;
   if(Math.abs(dx)>=56&&Math.abs(dx)>=Math.abs(dy)*1.5)stepDetail(dx<0?1:-1);
  });
+ detailDialog.addEventListener('wheel',event=>{
+  const content=document.querySelector('#detail-content');
+  if(!content||!content.contains(event.target)){event.preventDefault();return;}
+  const atTop=content.scrollTop<=0,atBottom=content.scrollTop>=content.scrollHeight-content.clientHeight-1;
+  if((event.deltaY<0&&atTop)||(event.deltaY>0&&atBottom))event.preventDefault();
+ },{passive:false});
+ detailDialog.addEventListener('touchmove',event=>{
+  const content=document.querySelector('#detail-content');
+  if(!content||!content.contains(event.target))event.preventDefault();
+ },{passive:false});
  detailDialog.addEventListener('keydown',event=>{
   if(event.key==='ArrowRight')stepDetail(1);
   else if(event.key==='ArrowLeft')stepDetail(-1);
