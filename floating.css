@@ -1288,3 +1288,251 @@ body::before{
 .detail-visual .cover.cover-typographic.palette-cinema .real-cover-title{font-size:13px}
 .detail-visual .cover-typographic .cover-index{font-size:8px}
 .detail-visual .cover-typographic .cover-creator{font-size:9px}
+
+/* ============================================================
+   FIX 2026-12-27h — no log-sheet link; readable popup paging
+   (Yamashita: 「オープンザログシートは消していいよ」
+   「ポップアップ左右にめくれる矢印も見えにくいし、
+   わかりづらいから、デザイン参照して変更して」).
+   Choice: (b)+(c) — bare large chevrons, no frame (same
+   language as the bare x), on a soft paper gradient at each
+   popup edge, plus a quiet "n / total" position readout
+   below the popup (HIG page-control idea, numeric because
+   the collection is 100+). Old thin arrows under the popup
+   on the backdrop are gone. Swipe / arrow keys unchanged;
+   first/last side dims and disables (no wrap, as before).
+   ============================================================ */
+#detail-dialog::backdrop{background-image:none}
+.detail-step{
+  position:fixed;top:50%;transform:translateY(-50%);z-index:5;
+  width:48px;height:168px;display:flex;align-items:center;
+  border:0;cursor:pointer;
+  color:rgba(26,23,19,.78);
+  -webkit-tap-highlight-color:transparent;
+  transition:color .18s ease,opacity .18s ease}
+.detail-step-prev{left:max(0px,calc(50vw - 500px));
+  justify-content:flex-start;padding-left:1px;
+  background:radial-gradient(54px 84px at 0% 50%,
+    rgba(250,247,240,.95) 0%,rgba(250,247,240,.55) 55%,
+    rgba(250,247,240,0) 100%)}
+.detail-step-next{right:max(0px,calc(50vw - 500px));
+  justify-content:flex-end;padding-right:1px;
+  background:radial-gradient(54px 84px at 100% 50%,
+    rgba(250,247,240,.95) 0%,rgba(250,247,240,.55) 55%,
+    rgba(250,247,240,0) 100%)}
+.detail-step svg{width:30px;height:30px;fill:none;
+  stroke:currentColor;stroke-width:2.4;stroke-linecap:round;
+  stroke-linejoin:round;
+  filter:drop-shadow(0 1px 6px rgba(250,247,240,.95));
+  transition:transform .18s cubic-bezier(.23,1,.32,1)}
+.detail-step:hover{color:#1A1713}
+.detail-step:active{color:#FF4D00}
+.detail-step:active svg{transform:scale(.9)}
+.detail-step:focus-visible{outline:none;color:#FF4D00}
+.detail-step:disabled{opacity:.16;cursor:default;color:rgba(26,23,19,.78)}
+.detail-step[hidden],.detail-position[hidden]{display:none}
+#detail-dialog.glow-l .detail-step-prev,
+#detail-dialog.glow-r .detail-step-next{color:#FF4D00}
+.detail-position{
+  position:fixed;left:50%;
+  bottom:calc(2px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);z-index:5;margin:0;
+  padding:2px 14px;pointer-events:none;line-height:1.4;
+  font-size:11px;font-weight:600;letter-spacing:.14em;
+  font-variant-numeric:tabular-nums;color:rgba(26,23,19,.62);
+  background:radial-gradient(closest-side,
+    rgba(250,247,240,.92),rgba(250,247,240,0))}
+#detail-dialog.artwork-opening .detail-step,
+#detail-dialog.artwork-opening .detail-position{opacity:0}
+@media (prefers-reduced-motion:reduce){
+  .detail-step,.detail-step svg{transition:none}
+  .detail-step:active svg{transform:none}
+}
+
+/* ============================================================
+   FIX 2026-12-27i — popup paging must not overlap content
+   (Yamashita on v9: 「被るのはカッコ悪いな」).
+   Choice: (a) a dedicated navigation band at the popup's
+   own bottom edge — bare chevron, "n / total", bare
+   chevron — separated by a hairline. The content scrolls
+   in the area above the band, so nothing overlays the
+   cover or the text; the v9 side veils are gone. Same
+   bare-glyph language as the x. Swipe / arrow keys /
+   disabled ends unchanged.
+   ============================================================ */
+#detail-dialog[open]{
+  display:flex;flex-direction:column;
+  overflow:hidden;padding-top:56px;padding-bottom:0}
+#detail-dialog>.dialog-close{
+  position:absolute;top:14px;right:14px;margin:0;z-index:3}
+#detail-content{
+  flex:1 1 auto;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;padding-bottom:28px;
+  scrollbar-width:none}
+#detail-content::-webkit-scrollbar{display:none}
+.detail-nav{
+  flex:0 0 auto;display:flex;align-items:stretch;
+  margin:0 -32px;padding:0 32px;
+  border-top:1px solid var(--separator)}
+.detail-step,.detail-position{
+  position:static;transform:none;height:52px;
+  background:none}
+.detail-step{width:auto;justify-content:center;padding:0}
+.detail-step-prev{flex:1;justify-content:flex-end;
+  padding-right:30px}
+.detail-position{order:2;display:flex;align-items:center;
+  margin:0;padding:0 4px}
+.detail-step-next{order:3;flex:1;justify-content:flex-start;
+  padding-left:30px}
+.detail-step svg{width:24px;height:24px;filter:none}
+.detail-step[hidden],.detail-position[hidden]{display:none}
+@media(max-width:540px){.detail-nav{margin:0 -20px;padding:0 20px}}
+
+/* ============================================================
+   FIX 2026-12-27j — colour the popup nav band as one piece
+   (Yamashita on v10: 「うわいいね」「色変えてもいいかもね
+   そこ一体」).
+   Choice: (a) warm charcoal band (#1A1713) with off-white
+   (#F5F0E8) chevrons and position readout. The popup body
+   stays warm paper, so the band reads as the popup's base
+   and closes the composition; it also rhymes with the
+   charcoal-glass drawer. Orange (#FF4D00) stays reserved
+   for press / glow feedback, as elsewhere on the site.
+   The hairline is dropped: the colour block itself is the
+   boundary. Disabled side sinks to 18% off-white.
+   ============================================================ */
+.detail-nav{
+  background:#1A1713;
+  border-top:0}
+.detail-nav .detail-step{color:rgba(245,240,232,.92)}
+.detail-nav .detail-step:hover{color:#F5F0E8}
+.detail-nav .detail-step:active,
+.detail-nav .detail-step:focus-visible{color:#FF4D00}
+.detail-nav .detail-step:disabled{
+  color:rgba(245,240,232,.92);opacity:.18}
+#detail-dialog.glow-l .detail-nav .detail-step-prev,
+#detail-dialog.glow-r .detail-nav .detail-step-next{color:#FF4D00}
+.detail-nav .detail-position{color:rgba(245,240,232,.68)}
+
+/* ============================================================
+   FIX 2026-12-27k — soften the popup nav band
+   (Yamashita on v11 charcoal: 「ちょっと強いな色が」).
+   Choice: warm greige #E8E1D1 — one quiet step down from
+   the popup's warm paper (#FAF7F0), so the band still reads
+   as a distinct base without the charcoal block's weight.
+   Chevrons return to charcoal (78%), position readout to
+   58% charcoal; a hairline separator comes back because
+   the tonal step alone is gentle. Orange press/glow and
+   the disabled sink are unchanged.
+   ============================================================ */
+.detail-nav{
+  background:#E8E1D1;
+  border-top:1px solid var(--separator)}
+.detail-nav .detail-step{color:rgba(26,23,19,.78)}
+.detail-nav .detail-step:hover{color:#1A1713}
+.detail-nav .detail-step:active,
+.detail-nav .detail-step:focus-visible{color:#FF4D00}
+.detail-nav .detail-step:disabled{
+  color:rgba(26,23,19,.78);opacity:.18}
+#detail-dialog.glow-l .detail-nav .detail-step-prev,
+#detail-dialog.glow-r .detail-nav .detail-step-next{color:#FF4D00}
+.detail-nav .detail-position{color:rgba(26,23,19,.58)}
+
+/* ============================================================
+   FIX 2026-12-27l — bottom bar becomes the popup pager
+   (Yamashita: 「下のバーをレイヤー上にしてふわっとその横
+   選択に変わるようにしてみる？」).
+   The v10-v12 nav band inside the popup is abolished. The
+   site bottom bar (the pill that stretched into the bar)
+   rises above the popup — the bar element moves into the
+   dialog's top layer while it is open — and its contents
+   crossfade (fade + slight slide/scale, 280ms ease-out,
+   transform/opacity only) from hamburger / Shuffle-Newest /
+   Sort to bare prev chevron / "n / total" / next chevron.
+   Closing crossfades back in place. The popup's bottom edge
+   stops above the bar, so content never slides under it.
+   Drawer (z45) / request (z40) / Sort dialog (modal) still
+   layer above the bar in normal mode.
+   ============================================================ */
+/* Popup leaves room for the bar below it: no overlap. */
+#detail-dialog[open]{
+  position:fixed;left:0;right:0;
+  top:calc(16px + env(safe-area-inset-top,0px));
+  bottom:calc(76px + env(safe-area-inset-bottom,0px));
+  margin:0 auto;height:auto;max-height:none;
+  padding-bottom:28px}
+#detail-content{padding-bottom:8px}
+/* Pager contents live inside the bar, hidden in normal mode. */
+.central-nav .detail-nav{
+  position:absolute;inset:0;margin:0;padding:0 10px;
+  display:flex;align-items:stretch;background:none;border:0;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateY(6px) scale(.98);
+  transition:opacity 280ms cubic-bezier(.23,1,.32,1),
+    transform 280ms cubic-bezier(.23,1,.32,1),
+    visibility 0s linear 280ms}
+.central-nav .detail-step{
+  position:static;transform:none;height:auto;width:auto;
+  flex:1;display:flex;align-items:center;
+  background:none;border:0;padding:0;cursor:pointer;
+  color:rgba(26,23,19,.78);
+  -webkit-tap-highlight-color:transparent;
+  transition:color .18s ease,opacity .18s ease}
+.central-nav .detail-step-prev{justify-content:flex-start;padding-left:14px}
+.central-nav .detail-step-next{order:3;justify-content:flex-end;padding-right:14px}
+.central-nav .detail-step svg{
+  width:24px;height:24px;fill:none;stroke:currentColor;
+  stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;
+  filter:none;
+  transition:transform .18s cubic-bezier(.23,1,.32,1)}
+.central-nav .detail-step:hover{color:#1A1713}
+.central-nav .detail-step:active,
+.central-nav .detail-step:focus-visible{color:#FF4D00;outline:none}
+.central-nav .detail-step:active svg{transform:scale(.9)}
+.central-nav .detail-step:disabled{
+  color:rgba(26,23,19,.78);opacity:.18;cursor:default}
+.central-nav .detail-position{
+  position:static;transform:none;order:2;margin:0;padding:0 4px;
+  display:flex;align-items:center;height:auto;background:none;
+  font-size:11px;font-weight:600;letter-spacing:.14em;
+  font-variant-numeric:tabular-nums;color:rgba(26,23,19,.58)}
+.central-nav .detail-step[hidden],
+.central-nav .detail-position[hidden]{display:none}
+#detail-dialog.glow-l .central-nav .detail-step-prev,
+#detail-dialog.glow-r .central-nav .detail-step-next{color:#FF4D00}
+/* Normal controls crossfade out as the pager fades in. Their
+   resting transforms are kept; only opacity/visibility move,
+   plus a whisper of scale on the centred shuffle pill. */
+.central-nav .nav-hamburger,
+.central-nav .nav-shuffle,
+.central-nav .menu-trigger{
+  transition:opacity 280ms cubic-bezier(.23,1,.32,1),
+    transform 280ms cubic-bezier(.23,1,.32,1),
+    visibility 0s linear 0s}
+.central-nav.detail-mode .nav-hamburger,
+.central-nav.detail-mode .nav-shuffle,
+.central-nav.detail-mode .menu-trigger{
+  opacity:0!important;visibility:hidden;pointer-events:none!important;
+  transition:opacity 280ms cubic-bezier(.23,1,.32,1),
+    transform 280ms cubic-bezier(.23,1,.32,1),
+    visibility 0s linear 280ms}
+.central-nav.detail-mode .nav-shuffle{
+  transform:translate(-50%,-50%) scale(.94)}
+.central-nav.detail-mode::after{opacity:0}
+.central-nav.detail-mode .detail-nav{
+  opacity:1;visibility:visible;pointer-events:auto;
+  transform:translateY(0) scale(1);
+  transition:opacity 280ms cubic-bezier(.23,1,.32,1),
+    transform 280ms cubic-bezier(.23,1,.32,1),
+    visibility 0s linear 0s}
+@media (prefers-reduced-motion:reduce){
+  .central-nav .detail-nav,
+  .central-nav .nav-hamburger,
+  .central-nav .nav-shuffle,
+  .central-nav .menu-trigger,
+  .central-nav .detail-step,
+  .central-nav .detail-step svg{transition:none}
+  .central-nav .detail-nav{transform:none}
+  .central-nav.detail-mode .nav-shuffle{transform:translate(-50%,-50%)}
+  .central-nav .detail-step:active svg{transform:none}
+}

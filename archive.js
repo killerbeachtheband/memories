@@ -67,16 +67,47 @@ const safeURL=v=>{try{const u=new URL(v);return ['https:','http:'].includes(u.pr
 // The object edition uses short panel transitions; other editions keep native dialogs.
 const floatingEdition=document.documentElement.dataset.edition==='floating';
 const dialogClosures=new WeakMap(),dialogOpeners=new WeakMap();
+// The bottom bar rises above the detail popup: while the popup is open
+// the bar element itself moves into the dialog (top layer), so its
+// glass pill stays exactly where it was, only its contents crossfade
+// from hamburger/Shuffle/Sort to prev / position / next. On close it
+// moves back and crossfades to the normal controls in place.
+let detailBarHome=null,detailBarSaved=null;
+function enterDetailBarMode(){
+ const nav=document.querySelector('.central-nav');
+ if(!nav||nav.classList.contains('detail-mode'))return;
+ detailBarHome={parent:nav.parentNode,next:nav.nextSibling};
+ detailBarSaved={width:nav.style.width,navIn:nav.style.getPropertyValue('--nav-in'),collapsed:nav.classList.contains('nav-collapsed')};
+ nav.style.width=Math.min(innerWidth*.92,420)+'px';
+ nav.style.setProperty('--nav-in','1');
+ nav.classList.remove('nav-collapsed');
+ detailDialog.append(nav);
+ requestAnimationFrame(()=>nav.classList.add('detail-mode'));
+}
+function leaveDetailBarMode(){
+ const nav=document.querySelector('.central-nav');
+ if(!nav)return;
+ if(detailBarHome){detailBarHome.parent.insertBefore(nav,detailBarHome.next);detailBarHome=null;}
+ requestAnimationFrame(()=>{
+  nav.classList.remove('detail-mode');
+  if(detailBarSaved){
+   nav.style.width=detailBarSaved.width;
+   if(detailBarSaved.navIn)nav.style.setProperty('--nav-in',detailBarSaved.navIn);
+   nav.classList.toggle('nav-collapsed',detailBarSaved.collapsed);
+   detailBarSaved=null;
+  }
+ });
+}
 function openArchiveDialog(dialog,opener=document.activeElement){
  if(dialog.open)return;
  dialogOpeners.set(dialog,opener||document.activeElement);
- dialog.classList.remove('is-closing');dialog.showModal();dialog.scrollTop=0;
+ dialog.classList.remove('is-closing');if(dialog===detailDialog)enterDetailBarMode();dialog.showModal();dialog.scrollTop=0;
 }
 function closeArchiveDialog(dialog){
  if(dialogClosures.has(dialog))return dialogClosures.get(dialog);
  if(!dialog.open)return Promise.resolve();
  const finish=()=>{
-  dialog.close();dialog.classList.remove('is-closing');
+  dialog.close();dialog.classList.remove('is-closing');if(dialog===detailDialog)leaveDetailBarMode();
   const opener=dialogOpeners.get(dialog);if(opener?.isConnected)opener.focus({preventScroll:true});
  };
  if(!floatingEdition||matchMedia('(prefers-reduced-motion: reduce)').matches){if(typeof detailArtworkTransition!=='undefined')detailArtworkTransition.cancel(dialog);finish();return Promise.resolve();}
@@ -287,7 +318,8 @@ function renderDetail(e){
  const checkedOn=reviewFacts.filter(([k])=>k==='SCORES CHECKED ON').map(([,v])=>v);
  facts.push(...reviewFacts.filter(([k])=>k!=='SCORES CHECKED ON'));
  const scoreContext=checkedOn.length?`<span class="score-context">Checked ${checkedOn.map(v=>escapeHTML(formatDate(v))).join(', ')}. Scores may change.</span>`:'';
- document.querySelector('#detail-content').innerHTML=`<div class="detail-layout"><div class="detail-visual">${coverMarkup(e,true)}</div><div class="detail-body"><h2 id="detail-title" class="${isJapanese(e.title)?'jp':''}"${jaLang(e.title)}>${escapeHTML(e.title)}</h2>${e.originalTitle?.trim() && e.originalTitle.trim()!==e.title?`<p class="original-title"${jaLang(e.originalTitle)}>${escapeHTML(e.originalTitle)}</p>`:''}<p class="detail-creator"${jaLang(e.creator)}>${escapeHTML(e.creator||'Creator unrecorded')}</p><div class="detail-tags">${e.tags.map(t=>`<span>${escapeHTML(t)}</span>`).join('')}</div><dl class="detail-facts">${facts.map(([k,v])=>`<div><dt>${escapeHTML(k)}</dt><dd>${escapeHTML(v)}</dd></div>`).join('')}</dl><div class="source-links">${links.map(([k,u])=>`<a href="${escapeHTML(safeURL(u))}" target="_blank" rel="noopener noreferrer">${k==='リンク'?'Listen online':escapeHTML(k)} ↗</a>`).join('')}</div></div></div>${`<section class="member-reviews"><h3 class="member-reviews-heading">MEMBER REVIEWS</h3>${reviews.map(memberReviewMarkup).join('')}</section>`}<p class="detail-disclaimer"><a href="${escapeHTML(safeURL(e.url))}" target="_blank" rel="noopener noreferrer">Open the log sheet</a>${scoreContext}</p>`;
+ document.querySelector('#detail-content').innerHTML=`<div class="detail-layout"><div class="detail-visual">${coverMarkup(e,true)}</div><div class="detail-body"><h2 id="detail-title" class="${isJapanese(e.title)?'jp':''}"${jaLang(e.title)}>${escapeHTML(e.title)}</h2>${e.originalTitle?.trim() && e.originalTitle.trim()!==e.title?`<p class="original-title"${jaLang(e.originalTitle)}>${escapeHTML(e.originalTitle)}</p>`:''}<p class="detail-creator"${jaLang(e.creator)}>${escapeHTML(e.creator||'Creator unrecorded')}</p><div class="detail-tags">${e.tags.map(t=>`<span>${escapeHTML(t)}</span>`).join('')}</div><dl class="detail-facts">${facts.map(([k,v])=>`<div><dt>${escapeHTML(k)}</dt><dd>${escapeHTML(v)}</dd></div>`).join('')}</dl><div class="source-links">${links.map(([k,u])=>`<a href="${escapeHTML(safeURL(u))}" target="_blank" rel="noopener noreferrer">${k==='リンク'?'Listen online':escapeHTML(k)} ↗</a>`).join('')}</div></div></div>${`<section class="member-reviews"><h3 class="member-reviews-heading">MEMBER REVIEWS</h3>${reviews.map(memberReviewMarkup).join('')}</section>`}${scoreContext?`<p class="detail-disclaimer">${scoreContext}</p>`:''}`;
+ updateDetailNav(e);
 }
 function showEntry(id,button=null){
  if(detailDialog.open)return;
@@ -309,18 +341,25 @@ function detailNavList(){
  }
  return list;
 }
-// The swipe arrows live on the dialog's backdrop layer itself (drawn as its
-// background), just below the popup: one thin arrow under each end. Elements
-// inside the scrolling dialog get clipped at its frame on some browsers, so
-// the arrows cannot be a child of the dialog; CSS vars place them instead.
-function positionSwipeHint(){
- if(!detailDialog.open)return;
- const rect=detailDialog.getBoundingClientRect();
- detailDialog.style.setProperty('--hint-l',`${rect.left}px`);
- detailDialog.style.setProperty('--hint-r',`${innerWidth-rect.right}px`);
- detailDialog.style.setProperty('--hint-t',`${rect.bottom+10}px`);
+// Bare chevrons at the popup's left/right edges (no frame, matching
+// the bare close glyph) plus a quiet position readout below the
+// popup: paging is visible at a glance, swipe still works.
+// First/last work: that side's chevron dims and disables (no wrap,
+// as before).
+function updateDetailNav(e){
+ const prev=document.querySelector('.detail-step-prev');
+ const next=document.querySelector('.detail-step-next');
+ const pos=document.querySelector('.detail-position');
+ if(!prev||!next||!pos)return;
+ const list=detailNavList(),index=list.findIndex(item=>item.id===e.id);
+ const show=index>=0&&list.length>1;
+ prev.hidden=next.hidden=pos.hidden=!show;
+ if(!show)return;
+ prev.disabled=index<=0;
+ next.disabled=index>=list.length-1;
+ pos.textContent=`${index+1} / ${list.length}`;
 }
-// Stepping lights the arrow on the side moved toward, briefly, in orange.
+// Stepping lights the chevron on the side moved toward, briefly, in orange.
 let glowTimer=0;
 function glowSwipeHint(dir){
  detailDialog.classList.remove('glow-l','glow-r');
@@ -337,7 +376,7 @@ function stepDetail(dir){
  glowSwipeHint(dir);
  const content=document.querySelector('#detail-content');
  const swap=()=>{
-  renderDetail(next);detailDialog.scrollTop=0;requestAnimationFrame(positionSwipeHint);
+  renderDetail(next);detailDialog.scrollTop=0;content.scrollTop=0;
   content.animate?.([{transform:`translateX(${dir*36}px)`,opacity:0},{transform:'translateX(0px)',opacity:1}],{duration:210,easing:'cubic-bezier(.22,.9,.3,1)'});
  };
  if(content.animate){
@@ -348,15 +387,8 @@ function stepDetail(dir){
  }else swap();
 }
 if(detailDialog){
- // The swipe arrows are drawn on the backdrop just below the popup; taps in
- // their zones act as prev/next buttons.
- detailDialog.addEventListener('click',event=>{
-  if(event.target!==detailDialog)return;
-  const rect=detailDialog.getBoundingClientRect();
-  if(event.clientY<rect.bottom||event.clientY>rect.bottom+44)return;
-  if(event.clientX>=rect.left&&event.clientX<=rect.left+72)stepDetail(-1);
-  else if(event.clientX>=rect.right-72&&event.clientX<=rect.right)stepDetail(1);
- });
+ document.querySelector('.detail-step-prev')?.addEventListener('click',()=>stepDetail(-1));
+ document.querySelector('.detail-step-next')?.addEventListener('click',()=>stepDetail(1));
  let touchX=null,touchY=null;
  detailDialog.addEventListener('touchstart',event=>{
   if(event.touches.length!==1){touchX=null;return;}
@@ -371,7 +403,6 @@ if(detailDialog){
   if(event.key==='ArrowRight')stepDetail(1);
   else if(event.key==='ArrowLeft')stepDetail(-1);
  });
- addEventListener('resize',()=>positionSwipeHint());
 }
 function renderFavorites(){
 }
@@ -397,7 +428,7 @@ document.querySelectorAll('dialog').forEach(dialog=>{
  dialog.addEventListener('click',event=>{if(backdropStart&&outside(event))closeArchiveDialog(dialog);backdropStart=false;});
  dialog.addEventListener('cancel',event=>{if(floatingEdition){event.preventDefault();closeArchiveDialog(dialog);}});
  dialog.addEventListener('close',()=>{if(typeof detailArtworkTransition!=='undefined')detailArtworkTransition.cancel(dialog);if(!document.querySelector('dialog[open]'))document.body.style.overflow='';});
- new MutationObserver(()=>{if(dialog.open)document.body.style.overflow='hidden';if(dialog===detailDialog){if(dialog.open)setTimeout(positionSwipeHint,480);else detailDialog.style.setProperty('--hint-t','-40px');}}).observe(dialog,{attributes:true,attributeFilter:['open']});
+ new MutationObserver(()=>{if(dialog.open)document.body.style.overflow='hidden';}).observe(dialog,{attributes:true,attributeFilter:['open']});
 });
 document.addEventListener('keydown',event=>{if(event.key==='/'&&!document.querySelector('dialog[open]')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){event.preventDefault();search.focus();search.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}});
 document.addEventListener('error',event=>{const img=event.target;if(img.tagName!=='IMG'||!img.closest('.cover-photo'))return;const card=img.closest('.cover-photo');card.classList.add('image-unavailable','cover-typographic',`palette-${card.dataset.palette||'other'}`);card.classList.remove('cover-photo');img.remove();const eyebrow=document.createElement('span');eyebrow.className='cover-index';eyebrow.textContent=card.dataset.label||'';const label=document.createElement('span');label.className='real-cover-title';label.textContent=img.alt.replace(/ — cover artwork$/,'');const creator=document.createElement('span');creator.className='cover-creator';creator.textContent=card.dataset.creator||'';card.append(eyebrow,label,creator);},true);
