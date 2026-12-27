@@ -18,7 +18,9 @@ class PosterSheet {
   if(!this.ctx||(this.image&&!this.image.naturalWidth))return;
   const width=this.face.offsetWidth,height=this.face.offsetHeight;if(!width||!height)return;
   const w=Math.min(480,Math.round(width*Math.min(devicePixelRatio||1,1.5))),h=Math.round(w*height/width);
-  const cols=innerWidth<600?4:6,rows=innerWidth<600?12:18;
+  // Mobile mesh is coarser (3x9=54 triangles vs 96): the bend is a smooth
+  // v^2 flex, so the silhouette reads the same for ~44% less canvas work.
+  const cols=innerWidth<600?3:6,rows=innerWidth<600?9:18;
   if(this.w===w&&this.h===h&&this.cols===cols&&this.rows===rows)return;
   this.w=w;this.h=h;this.pad=w*.2;this.canvas.width=Math.ceil(w+this.pad*2);this.canvas.height=Math.ceil(h+this.pad*2);
   this.cols=cols;this.rows=rows;this.nodes=[];this.triangles=[];
@@ -28,7 +30,11 @@ class PosterSheet {
   }
   const meshTriangle=(a,b,c)=>{
    const sx1=b.sx-a.sx,sy1=b.sy-a.sy,sx2=c.sx-a.sx,sy2=c.sy-a.sy;
-   this.triangles.push({a,b,c,sx1,sy1,sx2,sy2,inverse:1/(sx1*sy2-sx2*sy1)});
+   // Source bounds (with bleed) so each triangle rasterizes only its own
+   // patch of the shaded texture instead of the whole poster image.
+   const bx=Math.max(0,Math.floor(Math.min(a.sx,b.sx,c.sx))-2),by=Math.max(0,Math.floor(Math.min(a.sy,b.sy,c.sy))-2);
+   const bw=Math.min(w,Math.ceil(Math.max(a.sx,b.sx,c.sx))+2)-bx,bh=Math.min(h,Math.ceil(Math.max(a.sy,b.sy,c.sy))+2)-by;
+   this.triangles.push({a,b,c,sx1,sy1,sx2,sy2,inverse:1/(sx1*sy2-sx2*sy1),bx,by,bw,bh});
   };
   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
    const a=this.nodes[row*(cols+1)+col],b=this.nodes[row*(cols+1)+col+1],c=this.nodes[(row+1)*(cols+1)+col],d=this.nodes[(row+1)*(cols+1)+col+1];
@@ -47,13 +53,13 @@ class PosterSheet {
   this.ready=true;this.last=-Infinity;this.item.classList.add('paper-mesh-ready');
  }
  render(time,gust=0,force=false){
-  if(!this.ready||(!force&&time-this.last<1/(innerWidth<600?18:24)))return;this.last=time;
+  if(!this.ready||(!force&&time-this.last<1/(innerWidth<600?15:24)))return;this.last=time;
   const {w,h,pad,ctx,texture}=this;
   const phase=time*2.25+this.seed;
   const strength=1+Math.min(Math.abs(gust)/900,.45);
-  const paint=this.shaded.getContext('2d');paint.drawImage(texture,0,0);
+  const paint=this.shadedCtx||(this.shadedCtx=this.shaded.getContext('2d'));paint.drawImage(texture,0,0);
   const lighting=paint.createLinearGradient(0,0,w*.15,h);
-  for(let i=0;i<=32;i++){const v=i/32,shade=Math.cos(v*5.3-phase+.7)*.2*v;lighting.addColorStop(v,shade>0?`rgba(255,255,255,${shade})`:`rgba(0,0,0,${-shade})`);}
+  for(let i=0;i<=16;i++){const v=i/16,shade=Math.cos(v*5.3-phase+.7)*.2*v;lighting.addColorStop(v,shade>0?`rgba(255,255,255,${shade})`:`rgba(0,0,0,${-shade})`);}
   paint.fillStyle=lighting;paint.fillRect(0,0,w,h);
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
   for(const point of this.nodes){
@@ -63,13 +69,13 @@ class PosterSheet {
    point.x=pad+w/2+(u-.5)*w*perspective+Math.sin(v*4-phase)*w*.09*flex*strength;
    point.y=pad+h/2+(v-.5)*h*perspective+Math.sin(u*3+phase)*w*.035*flex;
   }
-  for(const {a,b,c,sx1,sy1,sx2,sy2,inverse} of this.triangles){
+  for(const {a,b,c,sx1,sy1,sx2,sy2,inverse,bx,by,bw,bh} of this.triangles){
    const dx1=b.x-a.x,dy1=b.y-a.y,dx2=c.x-a.x,dy2=c.y-a.y;
    const A=(dx1*sy2-dx2*sy1)*inverse,B=(dy1*sy2-dy2*sy1)*inverse,C=(dx2*sx1-dx1*sx2)*inverse,D=(dy2*sx1-dy1*sx2)*inverse;
    const cx=(a.x+b.x+c.x)/3,cy=(a.y+b.y+c.y)/3;
    ctx.save();ctx.beginPath();
    for(let i=0;i<3;i++){const p=i===0?a:i===1?b:c,length=Math.hypot(p.x-cx,p.y-cy)||1,x=p.x+(p.x-cx)/length*1.5,y=p.y+(p.y-cy)/length*1.5;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
-   ctx.closePath();ctx.clip();ctx.setTransform(A,B,C,D,a.x-A*a.sx-C*a.sy,a.y-B*a.sx-D*a.sy);ctx.drawImage(this.shaded,0,0);ctx.restore();
+   ctx.closePath();ctx.clip();ctx.setTransform(A,B,C,D,a.x-A*a.sx-C*a.sy,a.y-B*a.sx-D*a.sy);ctx.drawImage(this.shaded,bx,by,bw,bh,bx,by,bw,bh);ctx.restore();
   }
  }
  destroy(){this.image?.removeEventListener('load',this.onLoad);this.canvas.remove();this.item.classList.remove('paper-mesh-ready');}
