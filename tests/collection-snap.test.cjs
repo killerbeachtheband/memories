@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const source=fs.readFileSync(require('node:path').join(__dirname,'../collection-snap.js'),'utf8');
 const css=fs.readFileSync(require('node:path').join(__dirname,'../floating.css'),'utf8');
 function setup(options={}){
- let time=0,id=0,dialog=false,rows=254;
+ let time=0,id=0,dialog=false,rows=254,mockCols=options.wide?4:options.phone===false?3:2;
  const timers=new Map(),frames=new Map(),listeners={},viewListeners={},observers=[];
  const style=()=>{const values=new Map();return {getPropertyValue:n=>values.get(n)||'',setProperty(n,v){values.set(n,v);if(n==='--collection-row-height')rows=parseFloat(v);},removeProperty:n=>values.delete(n)};};
  const classes=()=>{const set=new Set();return {contains:v=>set.has(v),add:v=>set.add(v),remove:v=>set.delete(v),toggle(v,on){if(on)set.add(v);else set.delete(v);}};};
@@ -10,10 +10,10 @@ function setup(options={}){
  const collection={offsetTop:700,offsetParent:null},target=new Element(),root={classList:classes(),style:style()};
  const grid={children:[],classList:classes(),style:style(),contains:()=>false};
  const on=(all,name,fn)=>(all[name]??=[]).push(fn);
- const viewport={offsetTop:760,offsetParent:null,clientHeight:560,scrollTop:options.y??620,style:style(),addEventListener:(n,f)=>on(viewListeners,n,f),get scrollHeight(){return 16+Math.ceil(grid.children.length/2)*(rows+20)-20+(parseFloat(grid.style.getPropertyValue('--collection-tail-space'))||16);}};
+ const viewport={offsetTop:760,offsetParent:null,clientHeight:560,scrollTop:options.y??620,style:style(),addEventListener:(n,f)=>on(viewListeners,n,f),get scrollHeight(){return 16+Math.ceil(grid.children.length/mockCols)*(rows+20)-20+(parseFloat(grid.style.getPropertyValue('--collection-tail-space'))||16);}};
  const event=(name,props={},where=viewListeners)=>{const e={target,touches:[],preventDefault(){throw Error('native scroll must not be intercepted');},...props};(where[name]||[]).forEach(f=>f(e));};
  viewport.scrollTo=({top})=>{viewport.scrollTop=top;event('scroll');};
- function setCards(count){grid.children=Array.from({length:count},(_,i)=>({classList:{contains:v=>v==='object-card'},get offsetTop(){return 16+Math.floor(i/(options.wide?4:2))*(rows+20);},offsetParent:viewport,querySelector(){return {offsetHeight:180};},get offsetHeight(){return options.oversized?900:rows-(i%2?0:32);}}));}
+ function setCards(count){grid.children=Array.from({length:count},(_,i)=>({classList:{contains:v=>v==='object-card'},get offsetTop(){return 16+Math.floor(i/mockCols)*(rows+20);},offsetParent:viewport,querySelector(){return {offsetHeight:180};},get offsetHeight(){return options.oversized?900:rows-(i%2?0:32);}}));}
  setCards(options.cards??24);
  const media=matches=>({matches,addEventListener(n,f){this.changed=f;}}),phone=media(options.phone!==false),wide=media(!!options.wide),reduced=media(!!options.reduced);
  const document={documentElement:root,hidden:false,activeElement:options.editable?target:null,querySelector:s=>s==='#collection'?collection:s==='#collection-grid'?grid:s==='#collection-viewport'?viewport:s==='dialog[open]'&&dialog?{}:null,querySelectorAll:()=>[{}],addEventListener:(n,f)=>on(listeners,n,f)};
@@ -21,7 +21,7 @@ function setup(options={}){
  context.scrollTo=({top})=>{context.scrollY=top;};context.window=context;context.visualViewport={height:740,scale:options.zoom||1,addEventListener(){}};
  vm.runInNewContext(source,context);
  function advance(ms){const end=time+ms;while(time<end){time=Math.min(end,time+16);for(const [key,t]of [...timers])if(t.at<=time){timers.delete(key);t.f();}const jobs=[...frames.values()];frames.clear();jobs.forEach(f=>f(time));}}
- return {root,grid,collection,viewport,context,advance,event:(n,p)=>event(n,p),global:(n,p)=>event(n,p,listeners),scroll(y){viewport.scrollTop=y;event('scroll');},setCards,setDialog(value){dialog=value;observers.forEach(f=>f());},resize(height){viewport.clientHeight=height;event('resize',{},listeners);},setReduced(value){reduced.matches=value;reduced.changed();},setPhone(value){phone.matches=value;phone.changed();}};
+ return {root,grid,collection,viewport,context,advance,event:(n,p)=>event(n,p),global:(n,p)=>event(n,p,listeners),scroll(y){viewport.scrollTop=y;event('scroll');},setCards,setDialog(value){dialog=value;observers.forEach(f=>f());},resize(height){viewport.clientHeight=height;event('resize',{},listeners);},setReduced(value){reduced.matches=value;reduced.changed();},setPhone(value){phone.matches=value;mockCols=value?2:3;phone.changed();}};
 }
 test('uses a native phone window without masking or changing any artwork opacity',()=>{
  const t=setup();assert(t.root.classList.contains('collection-windowed'));assert(!/rest-occluded|collection-at-rest|opacity/.test(source));
@@ -53,9 +53,9 @@ test('resting covers reserve clearance above the floating nav even with a full-h
  const diagonal=16,navTop=560-68;
  assert.equal(16+2*(rowHeight+20)+coverLimit+diagonal,navTop-8);
 });
-test('desktop uses four columns with one row per screen',()=>{
+test('desktop uses four columns with two rows per screen',()=>{
  const t=setup({phone:false,wide:true});assert(t.root.classList.contains('collection-windowed'));
- assert.equal(parseFloat(t.viewport.style.getPropertyValue('--collection-row-height')),528);
+ assert.equal(parseFloat(t.viewport.style.getPropertyValue('--collection-row-height')),254);
  assert.equal(t.context.scrollY,700);
 });
 test('narrow desktop windows use two rows per screen',()=>{
@@ -65,7 +65,7 @@ test('resizing a browser keeps the collection at the top of the screen',()=>{
  const t=setup();t.collection.offsetTop=780;t.resize(600);t.advance(80);assert.equal(t.context.scrollY,780);
 });
 test('switching to phone width keeps the same first artwork in view',()=>{
- const t=setup({phone:false});t.scroll(548);t.setPhone(true);t.advance(80);assert.equal(t.viewport.scrollTop,276);
+ const t=setup({phone:false});t.scroll(548);t.setPhone(true);t.advance(80);assert.equal(t.viewport.scrollTop,414);
 });
 test('an empty filtered collection stays where it is put',()=>{
  const t=setup({cards:0,y:0});t.scroll(30);t.advance(650);assert.equal(t.viewport.scrollTop,30);
