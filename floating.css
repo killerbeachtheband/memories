@@ -611,3 +611,103 @@ body.menu-open,body.request-open{overflow:hidden}
 .menu-coming-soon{opacity:.38;pointer-events:none}
 .menu-coming-soon small{font-size:.82em;letter-spacing:.04em}
 .site-menu-links .menu-coming-soon{font-size:13px;letter-spacing:.08em;text-decoration:underline;text-decoration-thickness:.5px;text-underline-offset:5px}
+
+/* ============================================================
+   Design-token layer (2026-12-27)
+   Base: Apple Human Interface Guidelines — layout, typography,
+   accessibility, visual hierarchy. Borrowed: Material 3 state
+   layers + adaptive spacing, Fluent 2 4px spacing/design tokens,
+   IBM Carbon structured spacing tokens, Atlassian 8px rhythm,
+   Ant Design grid discipline. Conservative: tokens + a11y only,
+   approved layout/geometry untouched.
+   ============================================================ */
+:root{
+  /* Spacing — 4px base (Fluent 2 / Carbon), 8px rhythm (Atlassian) */
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;
+  --space-6:24px;--space-8:32px;--space-10:40px;--space-12:48px;
+  /* Type scale — Apple HIG text styles mapped to this UI's sizes.
+     Approved 13px menu/bar type is unchanged; these name the steps. */
+  --text-caption-2:11px;--leading-caption-2:1.45;
+  --text-caption-1:12px;--leading-caption-1:1.5;
+  --text-footnote:13px;--leading-footnote:1.5;
+  --text-subheadline:15px;--leading-subheadline:1.47;
+  --text-body:17px;--leading-body:1.47;
+  --text-headline:17px;--leading-headline:1.35;
+  --text-title-3:20px;--leading-title-3:1.3;
+  --text-title-2:22px;--leading-title-2:1.27;
+  --text-large-title:34px;--leading-large-title:1.12;
+  /* Semantic colour (HIG label/background hierarchy).
+     Secondary/tertiary raised to >=4.5:1 on --plate (#e5e7eb):
+     #4d4d4d = 6.9:1, #595959 = 5.7:1 (was #737373 = 3.9:1). */
+  --label-primary:#1A1713;
+  --label-secondary:#4d4d4d;
+  --label-tertiary:#595959;
+  --label-on-dark:#F5F0E8;
+  --label-on-dark-secondary:rgba(245,240,232,.72);
+  --separator:rgba(26,23,19,.14);
+  --separator-strong:rgba(26,23,19,.28);
+  --bg-primary:var(--plate);
+  --bg-elevated:#fff;
+  --bg-tertiary:var(--chalk);
+  --accent:var(--lime);
+  --focus-ring:#1A1713;
+  /* Corner radius (HIG continuous-corner feel via stepped scale) */
+  --radius-xs:6px;--radius-sm:10px;--radius-md:14px;--radius-lg:20px;--radius-pill:9999px;
+  /* Motion (HIG: short, eased, interruptible) */
+  --motion-fast:150ms;--motion-base:250ms;--motion-slow:400ms;
+  --ease-standard:cubic-bezier(.2,.7,.2,1);
+  --ease-emphasized:cubic-bezier(.16,1,.3,1);
+  /* State layers (Material 3): hover 8% / pressed 12% overlay */
+  --state-hover:rgba(26,23,19,.08);
+  --state-pressed:rgba(26,23,19,.12);
+  --state-hover-on-dark:rgba(245,240,232,.10);
+  --state-pressed-on-dark:rgba(245,240,232,.16);
+  /* Minimum tap target (HIG 44pt) */
+  --tap-min:44px;
+  /* Adaptive page gutter (Material 3 / Ant grid): fluid, capped */
+  --gutter:clamp(16px,4vw,28px);
+}
+
+/* --- Typography readability (HIG Dynamic-Type-style hierarchy) ---
+   Body/note/caption line-height into the 1.4-1.5 band; sizes kept. */
+body{line-height:1.45}
+.object-caption{line-height:var(--leading-caption-1)}
+.score-context{color:var(--label-secondary);line-height:var(--leading-caption-1)}
+.detail-registered{color:var(--label-secondary);line-height:var(--leading-caption-1)}
+.request-page-note,.filter-help{line-height:var(--leading-footnote)}
+.detail-note,.detail-body,.member-note{line-height:1.55}
+
+/* --- Focus visibility (HIG / WCAG 2.4.7): every interactive
+   element gets the same clear ring, keyboard only. --- */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,
+textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible,
+[role="button"]:focus-visible{
+  outline:2px solid var(--focus-ring);outline-offset:3px;border-radius:var(--radius-xs)}
+.site-menu-drawer button:focus-visible,.site-menu-drawer a:focus-visible{
+  outline-color:var(--label-on-dark)}
+
+/* --- Tap targets >=44px without changing visuals (HIG).
+   Pseudo-element hit-area expansion on small controls only;
+   bottom-bar geometry (36px buttons / pill morph) untouched. --- */
+.dialog-close,.filter,.rating-filter,.neutral-link,.pill{position:relative}
+.dialog-close::after,.filter::after,.rating-filter::after{
+  content:"";position:absolute;left:0;right:0;top:50%;
+  height:var(--tap-min);transform:translateY(-50%)}
+.request-back{min-width:var(--tap-min);min-height:var(--tap-min)}
+
+/* --- State layers unified (Material 3): hover/pressed opacity
+   steps instead of ad-hoc colour jumps. --- */
+.neutral-link:hover,.pill:hover,.dialog-close:hover,.view-controls button:hover{
+  background:var(--state-hover)}
+.neutral-link:active,.pill:active,.dialog-close:active,.view-controls button:active,
+.filter:active,.rating-filter:active{background:var(--state-pressed)}
+.site-menu-links button:active{background:var(--state-pressed-on-dark)}
+
+/* --- Reduced motion (HIG accessibility): honour the OS setting
+   for decorative transitions/animations. Scroll-driven pill morph
+   is JS/position based and stays; transitions collapse. --- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
