@@ -22,9 +22,9 @@ test('cached mesh keeps every animated vertex at its original position',()=>{
   sheet.triangles.forEach((triangle,i)=>assert.equal(triangle,triangles[i]));
  }
 });
-test('mobile mesh keeps its existing detail and redraws on return',()=>{
- const{sheet,env,ctx}=fixture();env.innerWidth=390;sheet.resize();assert.equal(sheet.triangles.length,96);
- ctx.draws=0;sheet.render(20);assert.equal(ctx.draws,96);
+test('mobile mesh uses the coarser perf detail and redraws on return',()=>{
+ const{sheet,env,ctx}=fixture();env.innerWidth=390;sheet.resize();assert.equal(sheet.triangles.length,54);
+ ctx.draws=0;sheet.render(20);assert.equal(ctx.draws,54);
 });
 test('rear poster work is skipped with a warmup margin before the front appears',()=>{
  const{posterFacesCamera:faces}=fixture();
