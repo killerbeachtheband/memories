@@ -1121,3 +1121,170 @@ dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;
    focus outline read as a frame around the x. No outline on
    close buttons (Yamashita: frames all gone). */
 .dialog-close:focus-visible,.request-back:focus-visible{outline:none}
+
+/* ============================================================
+   FIX 2026-12-27f — scroll edges + placeholder covers
+   (Yamashita: 「上に見えてる最初の画面がバッサリ切れてるのが
+   ダサい」「上に戻れるっていうことを想起させられるといい」
+   「1番下も切れてるとこあるから、ずっと続くように見せて」
+   「カバーがないやつは白い仮のカバーつけておいて」).
+   Design choice: HIG scroll-edge effect, gradient only (no
+   extra backdrop-filter). Top/bottom veils in the plate colour
+   dissolve whatever passes the screen edge; a small bare
+   "↑ Memories" cue (no frame, per the close-glyph direction)
+   fades in as the hero leaves and taps back to the top via
+   the existing section-scroll link handler. Opacity is tied
+   to root scroll with a scroll-driven animation, so the hero
+   at rest is untouched; unsupported browsers keep the old
+   hard edge (no veil, cue hidden).
+   ============================================================ */
+body::before,body::after{
+  content:"";position:fixed;left:0;right:0;z-index:18;
+  pointer-events:none;opacity:0}
+body::before{top:0;height:calc(60px + env(safe-area-inset-top,0px));
+  background:linear-gradient(to bottom,
+    rgba(237,233,224,.92) 0%,rgba(237,233,224,.58) 32%,
+    rgba(237,233,224,.22) 62%,rgba(237,233,224,0) 100%)}
+body::after{bottom:0;height:calc(132px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to top,
+    rgba(237,233,224,.97) 0%,rgba(237,233,224,.90) 30%,
+    rgba(237,233,224,.58) 58%,rgba(237,233,224,.20) 82%,
+    rgba(237,233,224,0) 100%)}
+.top-cue{
+  position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top,0px));
+  transform:translateX(-50%);z-index:19;opacity:0;visibility:hidden;
+  padding:10px 14px;font-size:11px;font-weight:600;
+  letter-spacing:.18em;text-transform:uppercase;
+  color:rgba(26,23,19,.55);white-space:nowrap}
+.top-cue:active{opacity:.55}
+@supports (animation-timeline:scroll()){
+  body::before,body::after,.top-cue{
+    animation:edge-veil-in linear both;
+    animation-timeline:scroll(root block);
+    animation-range:38vh 92vh}
+  @keyframes edge-veil-in{
+    from{opacity:0;visibility:hidden}
+    to{opacity:1;visibility:visible}}
+}
+/* Veils/cue must not sit over dialogs, drawer or request page:
+   those are z-index 40+, nav pill is 20 — veils at 18, cue 19. */
+
+/* --- Placeholder cover: white paper, typed title + creator.
+   Swiss editorial: eyebrow label, title, hairline + creator
+   pinned to the foot. Ratio by category (music square, cinema
+   2:3 poster, others square), same shadow/rotation as real
+   covers. Restores the paper background the refresh layer
+   had made transparent. --- */
+.cover.cover-typographic{
+  background:#FAF7F0;box-shadow:var(--shadow-cover);
+  border-radius:3px;padding:14px 14px 12px;
+  flex-direction:column;align-items:flex-start;
+  justify-content:flex-start;text-align:left;gap:8px;
+  aspect-ratio:1}
+.cover.cover-typographic.palette-cinema{aspect-ratio:2/3}
+.cover-typographic .cover-index{
+  display:block;font-size:9px;font-weight:600;
+  letter-spacing:.16em;text-transform:uppercase;
+  color:rgba(26,23,19,.48)}
+.cover-typographic .real-cover-title{
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;
+  overflow:hidden;font-size:17px;font-weight:600;line-height:1.28;
+  letter-spacing:-.01em;color:#1A1713;text-wrap:balance;
+  overflow-wrap:anywhere}
+.cover-typographic .real-cover-title.long-title{font-size:14px}
+.cover-typographic .cover-creator{
+  display:block;margin-top:auto;padding-top:8px;width:100%;
+  border-top:1px solid rgba(26,23,19,.16);
+  font-size:10px;font-weight:600;letter-spacing:.12em;
+  text-transform:uppercase;color:rgba(26,23,19,.58);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Grid: width follows the row cap so the placeholder is the
+   same height as neighbouring real covers (6 + peek kept). */
+.collection-grid:not(.index-mode) .cover.cover-typographic{
+  width:min(100%,var(--collection-cover-height,210px),
+    var(--collection-cover-limit,210px),
+    max(48px,calc(var(--collection-row-height,300px) - 66px)));
+  margin-inline:auto}
+.collection-grid:not(.index-mode) .cover.cover-typographic.palette-cinema{
+  width:min(100%,calc(var(--collection-cover-height,210px)*.667),
+    calc(var(--collection-cover-limit,210px)*.667),
+    max(36px,calc((var(--collection-row-height,300px) - 66px)*.667)))}
+/* Popup: larger typed cover, centred. */
+.detail-visual .cover.cover-typographic{
+  width:min(320px,80vw);margin-inline:auto;padding:22px;
+  aspect-ratio:1}
+.detail-visual .cover.cover-typographic.palette-cinema{
+  width:min(260px,68vw);aspect-ratio:2/3}
+.detail-visual .cover-typographic .real-cover-title{font-size:26px}
+.detail-visual .cover-typographic .real-cover-title.long-title{font-size:20px}
+.detail-visual .cover-typographic .cover-index{font-size:10px}
+.detail-visual .cover-typographic .cover-creator{font-size:11px}
+/* Hero text objects (pool is cover-only today; keep in tune). */
+.stage-object.is-text .object-face{background:#FAF7F0}
+/* Placeholder paper must beat the transparent-cover rules. */
+.collection-grid:not(.index-mode) .cover.cover-typographic,
+.detail-visual .cover.cover-typographic{
+  background:#FAF7F0;box-shadow:var(--shadow-cover)}
+.cover.cover-typographic.palette-cinema .real-cover-title{font-size:15px}
+.detail-visual .cover.cover-typographic.palette-cinema .real-cover-title{font-size:22px}
+
+/* ============================================================
+   FIX 2026-12-27g — text-free top cue + quiet placeholder
+   (Yamashita: 「上の方文字と被っちゃってるね。文字もない方が
+   いいから、ビジュアルで別案頼む」「仮カバーの文字は最小
+   くらいのサイズでいいか」).
+   Choice: (a) grabber + (c) veil depth. A 36x4px rounded bar
+   at top centre — the sheet-grabber idiom (HIG) reads as
+   "this layer can be pulled / there is something above"
+   without a word, and sits clear of the left-aligned
+   Collection heading and captions. The top veil gains a
+   soft shadow gradient so the hero reads as a layer resting
+   above the Collection. Tap target 44px, no frame, no text.
+   ============================================================ */
+.top-cue{display:none}
+body::before{
+  background:
+    linear-gradient(to bottom,
+      rgba(26,23,19,.14) 0%,rgba(26,23,19,.05) 26%,
+      rgba(26,23,19,0) 58%),
+    linear-gradient(to bottom,
+      rgba(237,233,224,.94) 0%,rgba(237,233,224,.60) 32%,
+      rgba(237,233,224,.22) 62%,rgba(237,233,224,0) 100%)}
+.top-grabber{
+  position:fixed;left:50%;top:env(safe-area-inset-top,0px);
+  transform:translateX(-50%);z-index:19;opacity:0;visibility:hidden;
+  width:88px;height:44px;display:flex;align-items:flex-start;
+  justify-content:center;padding-top:10px;
+  -webkit-tap-highlight-color:transparent}
+.top-grabber span{
+  display:block;width:36px;height:4px;border-radius:9999px;
+  background:rgba(26,23,19,.34);
+  transition:transform .18s cubic-bezier(.23,1,.32,1),
+    background-color .18s ease}
+.top-grabber:active span{
+  transform:scale(.92);background:rgba(26,23,19,.55)}
+@supports (animation-timeline:scroll()){
+  .top-grabber{
+    animation:edge-veil-in linear both;
+    animation-timeline:scroll(root block);
+    animation-range:38vh 92vh}
+}
+@media (prefers-reduced-motion:reduce){
+  .top-grabber span{transition:none}
+  .top-grabber:active span{transform:none}
+}
+/* Placeholder cover: minimum type, wide margins, quiet. */
+.cover.cover-typographic{padding:18px 16px 14px;gap:6px}
+.cover-typographic .cover-index{font-size:8px;letter-spacing:.18em}
+.cover-typographic .real-cover-title{
+  font-size:12px;font-weight:500;line-height:1.45}
+.cover-typographic .real-cover-title.long-title{font-size:11px}
+.cover.cover-typographic.palette-cinema .real-cover-title{font-size:11px}
+.cover-typographic .cover-creator{
+  font-size:8.5px;letter-spacing:.14em;padding-top:7px}
+.detail-visual .cover.cover-typographic{padding:30px 28px 24px}
+.detail-visual .cover-typographic .real-cover-title{font-size:14px}
+.detail-visual .cover-typographic .real-cover-title.long-title{font-size:12px}
+.detail-visual .cover.cover-typographic.palette-cinema .real-cover-title{font-size:13px}
+.detail-visual .cover-typographic .cover-index{font-size:8px}
+.detail-visual .cover-typographic .cover-creator{font-size:9px}

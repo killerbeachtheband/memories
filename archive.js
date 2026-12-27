@@ -93,8 +93,8 @@ function closeArchiveDialog(dialog){
 const palettes={'映画':'cinema','音楽':'music','アート':'art','建築':'architecture','舞台・ライブ':'live','ゲーム':'game','本':'book','その他':'other'};
 function coverMarkup(e,eager=false){
  const n=pad(entries.indexOf(e)+1);
- if(e.cover)return `<div class="cover cover-photo ${e.source==='music'?'is-album':''}"><img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)} — cover artwork" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async"><span class="photo-number" aria-hidden="true">M / ${n}</span></div>`;
- return `<div class="cover cover-typographic palette-${palettes[e.category]||'other'}" aria-hidden="true"><span class="cover-index">M / ${n}</span><span class="fallback-shape"></span><span class="real-cover-title${isJapanese(e.title)?' japanese':''}${e.title.length>28?' long-title':''}">${escapeHTML(e.title)}</span><span class="cover-year">${e.label} / TEXT EDITION</span></div>`;
+ if(e.cover)return `<div class="cover cover-photo ${e.source==='music'?'is-album':''}" data-creator="${escapeHTML(e.creator||'')}" data-label="${escapeHTML(e.label||'')}" data-palette="${palettes[e.category]||'other'}"><img src="${escapeHTML(e.cover)}" alt="${escapeHTML(e.title)} — cover artwork" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async"><span class="photo-number" aria-hidden="true">M / ${n}</span></div>`;
+ return `<div class="cover cover-typographic palette-${palettes[e.category]||'other'}" aria-hidden="true"><span class="cover-index">${escapeHTML(e.label||'')} · M / ${n}</span><span class="real-cover-title${isJapanese(e.title)?' japanese':''}${e.title.length>28?' long-title':''}">${escapeHTML(e.title)}</span><span class="cover-creator">${escapeHTML(e.creator||'')}</span></div>`;
 }
 function inlineMarkdown(text){
  return text.split(/(\[[^\]]+\]\(https?:\/\/[^\s]+\)|\*\*[^*]+\*\*|`[^`]+`)/g).map(part=>{
@@ -400,7 +400,7 @@ document.querySelectorAll('dialog').forEach(dialog=>{
  new MutationObserver(()=>{if(dialog.open)document.body.style.overflow='hidden';if(dialog===detailDialog){if(dialog.open)setTimeout(positionSwipeHint,480);else detailDialog.style.setProperty('--hint-t','-40px');}}).observe(dialog,{attributes:true,attributeFilter:['open']});
 });
 document.addEventListener('keydown',event=>{if(event.key==='/'&&!document.querySelector('dialog[open]')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){event.preventDefault();search.focus();search.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}});
-document.addEventListener('error',event=>{const img=event.target;if(img.tagName!=='IMG'||!img.closest('.cover-photo'))return;const card=img.closest('.cover-photo');card.classList.add('image-unavailable','cover-typographic');card.classList.remove('cover-photo');img.remove();const label=document.createElement('span');label.className='real-cover-title';label.textContent=img.alt.replace(/ — cover artwork$/,'');card.append(label);},true);
+document.addEventListener('error',event=>{const img=event.target;if(img.tagName!=='IMG'||!img.closest('.cover-photo'))return;const card=img.closest('.cover-photo');card.classList.add('image-unavailable','cover-typographic',`palette-${card.dataset.palette||'other'}`);card.classList.remove('cover-photo');img.remove();const eyebrow=document.createElement('span');eyebrow.className='cover-index';eyebrow.textContent=card.dataset.label||'';const label=document.createElement('span');label.className='real-cover-title';label.textContent=img.alt.replace(/ — cover artwork$/,'');const creator=document.createElement('span');creator.className='cover-creator';creator.textContent=card.dataset.creator||'';card.append(eyebrow,label,creator);},true);
 function updateMemberButtons(){
  document.querySelectorAll('[data-member]').forEach(b=>{const s=b.dataset.member===activeMember;b.classList.toggle('active',s);b.setAttribute('aria-pressed',String(s));});
 }
