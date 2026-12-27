@@ -70,13 +70,21 @@ original_bytes = published_bytes = 0
 for entry in archive["entries"]:
     if entry.get("cover"):
         try:
-            relative, before, after = optimize_cover(root, dest, entry["cover"])
+            relative, before, after, width, height = optimize_cover(root, dest, entry["cover"])
         except FileNotFoundError:
             # A cover path without its file must not break the whole publish;
             # the entry falls back to its typographic cover on the site.
             entry["cover"] = None
+            entry.pop("coverWidth", None)
+            entry.pop("coverHeight", None)
             continue
         entry["cover"] = relative
+        if width and height:
+            entry["coverWidth"] = width
+            entry["coverHeight"] = height
+        else:
+            entry.pop("coverWidth", None)
+            entry.pop("coverHeight", None)
         original_bytes += before
         published_bytes += after
 (dest / "data.js").write_text("const ARCHIVE = " + json.dumps(archive, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
