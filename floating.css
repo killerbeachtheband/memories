@@ -1536,3 +1536,27 @@ body::before{
   .central-nav.detail-mode .nav-shuffle{transform:translate(-50%,-50%)}
   .central-nav .detail-step:active svg{transform:none}
 }
+
+/* ============================================================
+   FIX 2026-12-27m — popup width matches the bottom bar
+   (Yamashita: 「下のバーのサイズに合わせるか横幅」).
+   The bar's full width is min(92vw,420px) — the same formula
+   floating.js morphs the pill to and archive.js sets in
+   detail mode — so the popup now uses that exact width and
+   their left/right edges line up at every viewport size.
+   The old popup was min(1000px,100%-32px) with a two-column
+   layout; at bar width (<=420px) the content stacks in one
+   column like the phone layout already did, so cover and
+   text keep their proportions on desktop too.
+   ============================================================ */
+:root{--bar-width:min(92vw,420px)}
+#detail-dialog[open]{
+  width:var(--bar-width);max-width:var(--bar-width);
+  padding-inline:20px}
+.detail-layout{display:block}
+.detail-visual .cover{margin-bottom:28px}
+.detail-visual .cover img{max-width:100%}
+.detail-visual .cover.cover-typographic{
+  width:min(320px,100%)}
+.detail-visual .cover.cover-typographic.palette-cinema{
+  width:min(260px,100%)}
