@@ -119,6 +119,28 @@ test('scroll-edge veils are JS-driven real elements, frozen behind the popup (v2
  const drive=floating.indexOf("setProperty('--edge-veil'");
  assert(freeze>0&&drive>freeze);
 });
+test('veils drawn above the scrim inside the dialog; top veil clears text (v25)',()=>{
+ const css=fs.readFileSync(require('node:path').join(__dirname,'../floating.css'),'utf8');
+ const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+ // v22-v24 kept the paper veils under the dialog scrim; the
+ // scrim darkens paper background and paper veil equally, so
+ // contrast is zero and they read as vanished on iPhone.
+ // v25 draws the same gradients inside the dialog, above the
+ // backdrop and under the sheet, synced to open/close timings.
+ assert(html.includes('class="dialog-edge-veil dialog-edge-veil-top"'));
+ assert(html.includes('class="dialog-edge-veil dialog-edge-veil-bottom"'));
+ assert(html.indexOf('dialog-edge-veil-top')>html.indexOf('id="detail-dialog"'));
+ assert(html.indexOf('dialog-edge-veil-top')<html.indexOf('class="detail-sheet"'));
+ assert.match(css,/\.dialog-edge-veil\{[\s\S]*?position:fixed;[\s\S]*?pointer-events:none;[\s\S]*?opacity:calc\(var\(--edge-veil,0\)\*\.85\)\}/);
+ assert.match(css,/#detail-dialog\.artwork-opening:not\(\.artwork-preparing\) \.dialog-edge-veil\{\s*animation:dialog-veil-in 540ms/);
+ assert.match(css,/#detail-dialog\.artwork-closing \.dialog-edge-veil\{\s*animation:dialog-veil-out 440ms/);
+ assert.match(css,/#detail-dialog\.artwork-preparing \.dialog-edge-veil\{opacity:0\}/);
+ // Top veil ends just below the safe area so it never washes
+ // over the Collection heading text; no dark shadow layer.
+ const topVeil=css.slice(css.lastIndexOf('.edge-veil-top{'));
+ assert.match(topVeil,/height:calc\(14px \+ env\(safe-area-inset-top,0px\)\)/);
+ assert(!topVeil.slice(0,400).includes('rgba(26,23,19'));
+});
 test('hero posters stand straight, no lean (v23)',()=>{
  const css=fs.readFileSync(require('node:path').join(__dirname,'../floating.css'),'utf8');
  const floating=fs.readFileSync(require('node:path').join(__dirname,'../floating.js'),'utf8');
