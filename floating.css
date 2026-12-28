@@ -2029,3 +2029,32 @@ html.detail-open,body.detail-open{overscroll-behavior:none}
   #detail-dialog.artwork-opening::backdrop,
   #detail-dialog.artwork-closing::backdrop{animation:none!important}
 }
+
+/* ============================================================
+   v22 (2026-12-28 10:00, Yamashita) — scroll-edge veils stay
+   put behind the popup.
+   「ポップアップ出ると裏の上下の画面端までなるようにしてる
+     とこが見えなくなって閉じると出てくるから違和感なんだ」
+   Cause: the top/bottom veils and the grabber get their
+   opacity from a scroll(root) timeline (range 38vh-92vh).
+   Opening the popup locks scroll by fixing the body, which
+   collapses scrollY to 0; the timeline rewound to its start
+   and the veils/grabber vanished for the whole time the
+   popup was open, then popped back in one frame on close
+   when the scroll position was restored.
+   Fix: archive.js captures the veils' computed opacity just
+   before locking (--edge-veil-frozen); while .detail-open
+   the scroll-driven animation is held off and that opacity
+   is kept, so the edges look exactly as they did before
+   opening, only dimmed by the popup scrim like the rest of
+   the background. On close the class comes off and the
+   scroll position is restored in the same synchronous step
+   under the dialog (v21), so the timeline resumes at the
+   same opacity — no pop in either direction. Veil design,
+   grabber, timings (open 540 / close 440) unchanged.
+   ============================================================ */
+body.detail-open::before,body.detail-open::after{
+  animation:none;opacity:var(--edge-veil-frozen,0)}
+body.detail-open .top-grabber{
+  animation:none;opacity:var(--edge-veil-frozen,0);
+  visibility:visible}
