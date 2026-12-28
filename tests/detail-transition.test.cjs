@@ -87,16 +87,27 @@ test('native focus restoration cannot move the page behind the popup',async()=>{
  t.animations.at(-1).finish();await close;
  assert.equal(t.context.scrollY,844);
 });
-test('scroll-edge veils are JS-driven and frozen behind the popup (v23)',()=>{
+test('scroll-edge veils are JS-driven real elements, frozen behind the popup (v24)',()=>{
  const css=fs.readFileSync(require('node:path').join(__dirname,'../floating.css'),'utf8');
  const floating=fs.readFileSync(require('node:path').join(__dirname,'../floating.js'),'utf8');
  const archive=fs.readFileSync(require('node:path').join(__dirname,'../archive.js'),'utf8');
+ const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
  // No scroll-driven animation and no computed-style capture:
  // both failed to hold the veils on iPhone Safari (v22).
  assert(!css.includes('animation-timeline:scroll'));
  assert(!archive.includes('--edge-veil-frozen'));
  // Veils and grabber read the JS-driven variable.
- assert.match(css,/body::before,body::after\{[\s\S]*?opacity:var\(--edge-veil,0\)\}/);
+ // v24: veils are real fixed elements, not body pseudo-elements.
+ // On Yamashita's iPhone the grabber (real element, same variable)
+ // stayed visible behind the popup while the body::before/::after
+ // veils vanished under the fixed-body scroll lock and popped
+ // back on close; desktop Chrome did not reproduce it.
+ assert(!/(^|[}\n])body::(before|after)[{,]/.test(css));
+ assert.match(css,/\.edge-veil\{[\s\S]*?position:fixed;[\s\S]*?opacity:var\(--edge-veil,0\)\}/);
+ assert.match(css,/\.edge-veil-top\{top:0;/);
+ assert.match(css,/\.edge-veil-bottom\{bottom:0;/);
+ assert(html.includes('class="edge-veil edge-veil-top"'));
+ assert(html.includes('class="edge-veil edge-veil-bottom"'));
  assert.match(css,/\.top-grabber\{[\s\S]*?opacity:var\(--edge-veil,0\);visibility:hidden;/);
  assert.match(css,/html\.edge-veils-on \.top-grabber\{visibility:visible\}/);
  // floating.js drives the variable from scroll position and
