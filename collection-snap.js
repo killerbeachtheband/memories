@@ -36,6 +36,14 @@
  function setLayout(element,name,value){const text=`${value}px`;if(element.style.getPropertyValue(name)!==text)element.style.setProperty(name,text);}
  function syncLayout(){
   layoutFrame=0;
+  // Freeze collection geometry while the detail popup is open:
+  // the scroll lock (body fixed, scrollY 0) and the bar moving
+  // into the dialog otherwise retrigger layout with bogus
+  // measurements, shifting row heights and snap stops so the
+  // screen wobbled on close (2026-12-28 Yamashita). The dialog
+  // observer below re-queues one pass after it closes, which
+  // recomputes identical values on an unchanged viewport.
+  if(document.body?.classList.contains('detail-open'))return;
   const preservePage=previousPageStart!==null&&Math.abs(scrollY-previousPageStart)<3&&!root.classList.contains('section-sliding');
   const resting=layoutStops.findIndex(target=>Math.abs(target-viewport.scrollTop)<3);
   const restingStart=layoutStarts[resting]??0;
@@ -93,6 +101,8 @@
   new MutationObserver(()=>{queueLayout();setTimeout(queueLayout,500);}).observe(navElement,{attributes:true,attributeFilter:['class']});
   navElement.addEventListener('transitionend',event=>{if(event.propertyName==='top')queueLayout();});
  }
+ const detailDialog=document.querySelector('#detail-dialog');
+ if(detailDialog)new MutationObserver(()=>{if(!detailDialog.open)queueLayout();}).observe(detailDialog,{attributes:true,attributeFilter:['open']});
  document.fonts?.ready.then(queueLayout);
  syncLayout();
 })();
