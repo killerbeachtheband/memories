@@ -87,18 +87,33 @@ test('native focus restoration cannot move the page behind the popup',async()=>{
  t.animations.at(-1).finish();await close;
  assert.equal(t.context.scrollY,844);
 });
-test('scroll-edge veils are frozen behind the popup (v22)',()=>{
+test('scroll-edge veils are JS-driven and frozen behind the popup (v23)',()=>{
  const css=fs.readFileSync(require('node:path').join(__dirname,'../floating.css'),'utf8');
+ const floating=fs.readFileSync(require('node:path').join(__dirname,'../floating.js'),'utf8');
  const archive=fs.readFileSync(require('node:path').join(__dirname,'../archive.js'),'utf8');
- // While detail is open the scroll-driven veil animation is
- // held off and the pre-open opacity is kept, so the top/bottom
- // edges do not vanish behind the popup and pop back on close.
- assert.match(css,/body\.detail-open::before,body\.detail-open::after\{\s*animation:none;opacity:var\(--edge-veil-frozen,0\)\}/);
- assert.match(css,/body\.detail-open \.top-grabber\{\s*animation:none;opacity:var\(--edge-veil-frozen,0\);/);
- // Opacity is captured from the veil before the scroll lock.
- const capture=archive.indexOf("setProperty('--edge-veil-frozen'");
- const lock=archive.indexOf('__lockScroll()',capture);
- assert(capture>0&&lock>capture);
- assert.match(archive,/getComputedStyle\(document\.body,'::before'\)\.opacity/);
- assert.match(archive,/removeProperty\('--edge-veil-frozen'\)/);
+ // No scroll-driven animation and no computed-style capture:
+ // both failed to hold the veils on iPhone Safari (v22).
+ assert(!css.includes('animation-timeline:scroll'));
+ assert(!archive.includes('--edge-veil-frozen'));
+ // Veils and grabber read the JS-driven variable.
+ assert.match(css,/body::before,body::after\{[\s\S]*?opacity:var\(--edge-veil,0\)\}/);
+ assert.match(css,/\.top-grabber\{[\s\S]*?opacity:var\(--edge-veil,0\);visibility:hidden;/);
+ assert.match(css,/html\.edge-veils-on \.top-grabber\{visibility:visible\}/);
+ // floating.js drives the variable from scroll position and
+ // stops updating it while any scroll lock is on, so the
+ // pre-open value persists behind the popup by construction.
+ assert.match(floating,/setProperty\('--edge-veil'/);
+ assert.match(floating,/classList\.contains\('detail-open'\)\|\|document\.body\?\.classList\.contains\('menu-open'\)/);
+ const freeze=floating.indexOf("contains('detail-open')");
+ const drive=floating.indexOf("setProperty('--edge-veil'");
+ assert(freeze>0&&drive>freeze);
+});
+test('hero posters stand straight, no lean (v23)',()=>{
+ const css=fs.readFileSync(require('node:path').join(__dirname,'../floating.css'),'utf8');
+ const floating=fs.readFileSync(require('node:path').join(__dirname,'../floating.js'),'utf8');
+ assert.match(floating,/roll:0,yaw:0,pitch:0/);
+ assert.match(floating,/pitch:0,\s*roll:\(m\.disc\?flourish\.turn:0\)/);
+ assert(!floating.includes('m.roll+tilt'));
+ assert.match(css,/\.stage-object\{--r:0deg\}/);
+ assert(!css.includes('skewY'));
 });

@@ -32,9 +32,9 @@ dialog{border:1px solid var(--plate);padding:28px;background:var(--chalk);color:
 .objects-motion-off .floating-art{animation:none!important;transform:none!important}
 .objects-motion-off .cover{animation:none!important;translate:none!important;rotate:none!important}
 .index-mode .cover{animation:none!important}
-@keyframes object-drift{0%,100%{transform:translate3d(-7px,10px,0) rotate(-2deg)}50%{transform:translate3d(9px,-15px,0) rotate(2.5deg)}}
+@keyframes object-drift{0%,100%{transform:translate3d(-7px,10px,0)}50%{transform:translate3d(9px,-15px,0)}}
 @keyframes collection-drift{0%,100%{translate:-3px calc(var(--scroll-depth,0px) + 5px);rotate:-1deg}50%{translate:4px calc(var(--scroll-depth,0px) - 8px);rotate:1.5deg}}
-@media(max-width:540px){@keyframes object-drift{0%,100%{transform:translate3d(-3px,6px,0) rotate(-1deg)}50%{transform:translate3d(4px,-9px,0) rotate(1.5deg)}}}
+@media(max-width:540px){@keyframes object-drift{0%,100%{transform:translate3d(-3px,6px,0)}50%{transform:translate3d(4px,-9px,0)}}}
 @media(prefers-reduced-motion:reduce){.objects-motion-ready .stage-object{translate:none!important}.floating-art,.objects-motion-ready .cover{animation:none!important;translate:none!important;rotate:none!important}.floating-art{transform:none!important}}
 /* Click feedback and predictable navigation. */
 html{scrollbar-gutter:stable;scroll-behavior:smooth}
@@ -191,7 +191,7 @@ html.section-sliding,html.collection-settling{scroll-behavior:auto!important}
 .objects-motion-ready .motion-visible.is-disc .object-face,.objects-motion-ready .motion-visible.is-poster .object-face{animation-play-state:running}
 .stage-object:hover .object-face,.stage-object:focus-visible .object-face,.is-dragging .object-face,.objects-motion-suspended .object-face,.objects-motion-off .object-face{animation-play-state:paused!important}
 @keyframes vinyl-turn{to{rotate:360deg}}
-@keyframes paper-flutter{0%,100%{transform:perspective(700px) rotateX(-4deg) skewY(-.7deg)}35%{transform:perspective(700px) rotateX(5deg) skewY(.8deg)}70%{transform:perspective(700px) rotateX(-1deg) skewY(-.3deg)}}
+@keyframes paper-flutter{0%,100%{transform:perspective(700px) rotateX(-4deg)}35%{transform:perspective(700px) rotateX(5deg)}70%{transform:perspective(700px) rotateX(-1deg)}}
 @media(max-width:540px){.stage-object.is-framed .object-face{border-width:4px;padding:12px;outline-offset:-2px}.stage-object.is-poster.is-text .object-face{padding:16px}.stage-object.is-disc.is-text .stage-title{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.stage-object .object-face{animation:none!important;transform:none;rotate:none}}
 .paper-mesh{position:absolute;pointer-events:none;display:block}
@@ -1142,7 +1142,7 @@ dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;
    ============================================================ */
 body::before,body::after{
   content:"";position:fixed;left:0;right:0;z-index:18;
-  pointer-events:none;opacity:0}
+  pointer-events:none;opacity:var(--edge-veil,0)}
 body::before{top:0;height:calc(60px + env(safe-area-inset-top,0px));
   background:linear-gradient(to bottom,
     rgba(237,233,224,.92) 0%,rgba(237,233,224,.58) 32%,
@@ -1154,20 +1154,11 @@ body::after{bottom:0;height:calc(132px + env(safe-area-inset-bottom,0px));
     rgba(237,233,224,0) 100%)}
 .top-cue{
   position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top,0px));
-  transform:translateX(-50%);z-index:19;opacity:0;visibility:hidden;
+  transform:translateX(-50%);z-index:19;opacity:var(--edge-veil,0);visibility:hidden;
   padding:10px 14px;font-size:11px;font-weight:600;
   letter-spacing:.18em;text-transform:uppercase;
   color:rgba(26,23,19,.55);white-space:nowrap}
 .top-cue:active{opacity:.55}
-@supports (animation-timeline:scroll()){
-  body::before,body::after,.top-cue{
-    animation:edge-veil-in linear both;
-    animation-timeline:scroll(root block);
-    animation-range:38vh 92vh}
-  @keyframes edge-veil-in{
-    from{opacity:0;visibility:hidden}
-    to{opacity:1;visibility:visible}}
-}
 /* Veils/cue must not sit over dialogs, drawer or request page:
    those are z-index 40+, nav pill is 20 — veils at 18, cue 19. */
 
@@ -1254,7 +1245,7 @@ body::before{
       rgba(237,233,224,.22) 62%,rgba(237,233,224,0) 100%)}
 .top-grabber{
   position:fixed;left:50%;top:env(safe-area-inset-top,0px);
-  transform:translateX(-50%);z-index:19;opacity:0;visibility:hidden;
+  transform:translateX(-50%);z-index:19;opacity:var(--edge-veil,0);visibility:hidden;
   width:88px;height:44px;display:flex;align-items:flex-start;
   justify-content:center;padding-top:10px;
   -webkit-tap-highlight-color:transparent}
@@ -1265,12 +1256,6 @@ body::before{
     background-color .18s ease}
 .top-grabber:active span{
   transform:scale(.92);background:rgba(26,23,19,.55)}
-@supports (animation-timeline:scroll()){
-  .top-grabber{
-    animation:edge-veil-in linear both;
-    animation-timeline:scroll(root block);
-    animation-range:38vh 92vh}
-}
 @media (prefers-reduced-motion:reduce){
   .top-grabber span{transition:none}
   .top-grabber:active span{transform:none}
@@ -2053,8 +2038,25 @@ html.detail-open,body.detail-open{overscroll-behavior:none}
    same opacity — no pop in either direction. Veil design,
    grabber, timings (open 540 / close 440) unchanged.
    ============================================================ */
-body.detail-open::before,body.detail-open::after{
-  animation:none;opacity:var(--edge-veil-frozen,0)}
-body.detail-open .top-grabber{
-  animation:none;opacity:var(--edge-veil-frozen,0);
-  visibility:visible}
+/* v23 (2026-12-28, Yamashita: 「治ってない」on iPhone).
+   The v22 freeze read the veil opacity back through
+   getComputedStyle(body,'::before') — under a scroll-driven
+   animation WebKit does not reliably report the timeline's
+   current value there, so the frozen value could be 0 and
+   the veils still vanished behind the popup on his iPhone
+   (desktop Chrome reported it correctly, which is why the
+   desktop check passed). The scroll-timeline animation is
+   gone entirely: floating.js drives --edge-veil from the
+   real scroll position (same 38vh-92vh ramp) and simply
+   stops updating it while any scroll lock is on, so the
+   value behind the popup is the pre-open value by
+   construction, on every browser. Grabber visibility is
+   class-driven for the same reason. */
+html.edge-veils-on .top-grabber{visibility:visible}
+/* Hero posters stand straight (Yamashita, same day:
+   「最初の画面でポスターが斜めになってるからそれも
+   直して」). floating.js no longer gives hero objects a
+   random roll/pitch/yaw lean or sway tilt; this kills the
+   legacy per-object --r rotation as well. Orbit travel,
+   bobbing and the disc spin are unchanged. */
+.stage-object{--r:0deg}
