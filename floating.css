@@ -2078,3 +2078,66 @@ html.edge-veils-on .top-grabber{visibility:visible}
    grabber that demonstrably stayed put on his iPhone.
    Gradient, heights, z-index 18 and --edge-veil drive are
    unchanged, so open/closed edge look is continuous. */
+
+/* ============================================================
+   v25 (2026-12-28 13:53, Yamashita iPhone: v24 still
+   「ダメだな iPhoneだとダメ」+「上のフェードが文字に
+   被っちゃってるからそれは避けて」).
+   Why v22-v24 could not work: the veils are a PAPER-colour
+   gradient, and they sit under the dialog scrim (top layer).
+   The scrim darkens the paper background and the paper veil
+   by exactly the same amount, so the veil's contrast against
+   the background is zero — it reads as vanished however it is
+   carried (scroll timeline, frozen variable, real element).
+   On close the scrim lifts and the veil "pops back".
+   Fix: draw the same gradients ABOVE the scrim, inside the
+   dialog (pointer-events:none, under the sheet), fading in
+   on the open timing (540ms) as the scrim darkens and out
+   on the close timing (440ms) as it lifts. The top/bottom
+   edges therefore keep a paper gradient through the whole
+   open/close, slightly dimmed (x.85) to sit with the dimmed
+   background, with no discontinuity at either end. The
+   background veils stay as they are for the closed state.
+   Top veil geometry: it was 60px + safe-area tall with a
+   dark shadow layer, washing over the Collection heading
+   text. It now ends just below the safe area (safe + 14px,
+   alpha reaching 0 at its foot, shadow layer dropped), so
+   heading/caption text below the safe area is never covered;
+   only content entering the status-bar strip fades. The
+   grabber stays in the safe area, clear of the heading.
+   Menu drawer: veils lift above its backdrop (below the
+   drawer itself) so the edges do not vanish there either.
+   ============================================================ */
+.edge-veil-top{
+  height:calc(14px + env(safe-area-inset-top,0px));
+  background:linear-gradient(to bottom,
+    rgba(237,233,224,.94) 0%,rgba(237,233,224,.62) 45%,
+    rgba(237,233,224,.18) 78%,rgba(237,233,224,0) 100%)}
+body.menu-open .edge-veil{z-index:45}
+.dialog-edge-veil{
+  position:fixed;left:0;right:0;z-index:0;pointer-events:none;
+  opacity:calc(var(--edge-veil,0)*.85)}
+.dialog-edge-veil-top{top:0;
+  height:calc(14px + env(safe-area-inset-top,0px));
+  background:linear-gradient(to bottom,
+    rgba(237,233,224,.94) 0%,rgba(237,233,224,.62) 45%,
+    rgba(237,233,224,.18) 78%,rgba(237,233,224,0) 100%)}
+.dialog-edge-veil-bottom{bottom:0;
+  height:calc(132px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to top,
+    rgba(237,233,224,.97) 0%,rgba(237,233,224,.90) 30%,
+    rgba(237,233,224,.58) 58%,rgba(237,233,224,.20) 82%,
+    rgba(237,233,224,0) 100%)}
+@keyframes dialog-veil-in{
+  from{opacity:0}to{opacity:calc(var(--edge-veil,0)*.85)}}
+@keyframes dialog-veil-out{
+  from{opacity:calc(var(--edge-veil,0)*.85)}to{opacity:0}}
+#detail-dialog.artwork-preparing .dialog-edge-veil{opacity:0}
+#detail-dialog.artwork-opening:not(.artwork-preparing) .dialog-edge-veil{
+  animation:dialog-veil-in 540ms cubic-bezier(.25,.8,.25,1) both}
+#detail-dialog.artwork-closing .dialog-edge-veil{
+  animation:dialog-veil-out 440ms cubic-bezier(.4,0,.2,1) both}
+@media (prefers-reduced-motion:reduce){
+  #detail-dialog.artwork-opening .dialog-edge-veil,
+  #detail-dialog.artwork-closing .dialog-edge-veil{animation:none}
+}
