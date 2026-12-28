@@ -88,6 +88,14 @@
  }
  function placeNav(){
   navFrame=0;
+  // While the detail popup is open the scroll lock fixes the
+  // body, so window scrollY reads 0: recomputing from it would
+  // rewind the hero title and undock the bar behind the popup,
+  // and closing then showed the hero / a shifting screen while
+  // the state caught up (2026-12-28 Yamashita). Freeze the
+  // scroll-linked state at its pre-open values until unlock
+  // restores the real scroll position and fires scroll again.
+  if(document.body?.classList.contains('detail-open'))return;
   const nav=navEl,layout=nav.querySelector('.collection-layout');
   // Cached document position instead of getBoundingClientRect on
   // every scroll frame (forced layout while images load below).

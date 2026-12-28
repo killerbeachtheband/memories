@@ -131,15 +131,17 @@ function closeArchiveDialog(dialog){
  if(!dialog.open)return Promise.resolve();
  if(dialog===detailDialog){cancelDetailSlide();beginDetailBarReturn();}
  const finish=()=>{
+  // Unlock and restore the background scroll synchronously,
+  // while the dialog still covers the page, then close it: the
+  // first revealed frame is already the pre-open screen. The
+  // old next-frame unlock let one painted frame show the page
+  // at the locked position (hero / shifted collection) before
+  // the restore landed (2026-12-28 Yamashita: 「ポップアップ
+  // 閉じると、最初の画面が出てきたり、スクロールの画面が
+  // ぐらついたりしてる」).
+  if(dialog===detailDialog&&detailLocked){detailLocked=false;document.documentElement.classList.remove('detail-open');document.body.classList.remove('detail-open');if(window.__unlockScroll)window.__unlockScroll();}
   dialog.close();dialog.classList.remove('is-closing');if(dialog===detailDialog)finishDetailBarReturn();
-  // Scroll unlock + focus on the next frame: the background is
-  // already painted at the right position (body fixed at
-  // -savedY), so deferring splits the finish frame's layout
-  // work instead of dropping a frame at the end of the flight.
-  requestAnimationFrame(()=>{
-   if(dialog===detailDialog&&detailLocked&&!detailDialog.open){detailLocked=false;document.documentElement.classList.remove('detail-open');document.body.classList.remove('detail-open');if(window.__unlockScroll)window.__unlockScroll();}
-   if(!dialog.open){const opener=dialogOpeners.get(dialog);if(opener?.isConnected)opener.focus({preventScroll:true});}
-  });
+  const opener=dialogOpeners.get(dialog);if(opener?.isConnected)opener.focus({preventScroll:true});
  };
  if(!floatingEdition||matchMedia('(prefers-reduced-motion: reduce)').matches){if(typeof detailArtworkTransition!=='undefined')detailArtworkTransition.cancel(dialog);finish();return Promise.resolve();}
  if(typeof detailArtworkTransition!=='undefined'){
@@ -675,7 +677,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.hidden)close(
 // scroll lock + inline request form
 (()=>{let locked=0,savedY=0;
 window.__lockScroll=()=>{if(locked++>0)return;savedY=window.scrollY;document.body.style.position='fixed';document.body.style.top=`-${savedY}px`;document.body.style.left='0';document.body.style.right='0';document.body.style.width='100%';};
-window.__unlockScroll=()=>{if(--locked>0)return;locked=0;document.body.style.position='';document.body.style.top='';document.body.style.left='';document.body.style.right='';document.body.style.width='';const y=savedY;const de=document.documentElement;const prev=de.style.scrollBehavior;de.style.scrollBehavior='auto';window.scrollTo(0,y);requestAnimationFrame(()=>{window.scrollTo(0,y);de.style.scrollBehavior=prev;});};
+window.__unlockScroll=()=>{if(--locked>0)return;locked=0;document.body.style.position='';document.body.style.top='';document.body.style.left='';document.body.style.right='';document.body.style.width='';const y=savedY;const de=document.documentElement;const prev=de.style.scrollBehavior;de.style.scrollBehavior='auto';window.scrollTo(0,y);requestAnimationFrame(()=>{if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y);de.style.scrollBehavior=prev;});};
 const block=e=>{if(!e.target.closest('.request-card-wrap,.site-menu-drawer'))e.preventDefault();};
 document.addEventListener('touchmove',e=>{if(document.body.classList.contains('menu-open')||document.body.classList.contains('request-open'))block(e);},{passive:false});
 document.addEventListener('wheel',e=>{if(document.body.classList.contains('menu-open')||document.body.classList.contains('request-open'))block(e);},{passive:false});})();
