@@ -1140,14 +1140,14 @@ dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;
    at rest is untouched; unsupported browsers keep the old
    hard edge (no veil, cue hidden).
    ============================================================ */
-body::before,body::after{
-  content:"";position:fixed;left:0;right:0;z-index:18;
+.edge-veil{
+  position:fixed;left:0;right:0;z-index:18;
   pointer-events:none;opacity:var(--edge-veil,0)}
-body::before{top:0;height:calc(60px + env(safe-area-inset-top,0px));
+.edge-veil-top{top:0;height:calc(60px + env(safe-area-inset-top,0px));
   background:linear-gradient(to bottom,
     rgba(237,233,224,.92) 0%,rgba(237,233,224,.58) 32%,
     rgba(237,233,224,.22) 62%,rgba(237,233,224,0) 100%)}
-body::after{bottom:0;height:calc(132px + env(safe-area-inset-bottom,0px));
+.edge-veil-bottom{bottom:0;height:calc(132px + env(safe-area-inset-bottom,0px));
   background:linear-gradient(to top,
     rgba(237,233,224,.97) 0%,rgba(237,233,224,.90) 30%,
     rgba(237,233,224,.58) 58%,rgba(237,233,224,.20) 82%,
@@ -1235,7 +1235,7 @@ body::after{bottom:0;height:calc(132px + env(safe-area-inset-bottom,0px));
    above the Collection. Tap target 44px, no frame, no text.
    ============================================================ */
 .top-cue{display:none}
-body::before{
+.edge-veil-top{
   background:
     linear-gradient(to bottom,
       rgba(26,23,19,.14) 0%,rgba(26,23,19,.05) 26%,
@@ -2060,3 +2060,21 @@ html.edge-veils-on .top-grabber{visibility:visible}
    legacy per-object --r rotation as well. Orbit travel,
    bobbing and the disc spin are unchanged. */
 .stage-object{--r:0deg}
+
+/* v24 (2026-12-28, Yamashita iPhone screenshot, popup open):
+   the grabber — a real fixed element driven by the same
+   --edge-veil — was visible at the top, but the top/bottom
+   paper veils were gone from the background and popped back
+   on close. The only difference was the carrier: the veils
+   were body::before/::after. While the popup is open the
+   scroll lock makes body itself position:fixed with a
+   negative top; WebKit then positions the body's fixed
+   pseudo-elements against that shifted body instead of the
+   viewport, moving both veils off-screen (top veil above,
+   bottom veil at the document foot). Desktop Chrome kept
+   them viewport-fixed, which is why desktop checks passed.
+   The veils are now real fixed elements (.edge-veil-top /
+   .edge-veil-bottom in index.html), exactly like the
+   grabber that demonstrably stayed put on his iPhone.
+   Gradient, heights, z-index 18 and --edge-veil drive are
+   unchanged, so open/closed edge look is continuous. */
