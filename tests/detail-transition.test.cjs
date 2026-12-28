@@ -87,3 +87,18 @@ test('native focus restoration cannot move the page behind the popup',async()=>{
  t.animations.at(-1).finish();await close;
  assert.equal(t.context.scrollY,844);
 });
+test('scroll-edge veils are frozen behind the popup (v22)',()=>{
+ const css=fs.readFileSync(require('node:path').join(__dirname,'../floating.css'),'utf8');
+ const archive=fs.readFileSync(require('node:path').join(__dirname,'../archive.js'),'utf8');
+ // While detail is open the scroll-driven veil animation is
+ // held off and the pre-open opacity is kept, so the top/bottom
+ // edges do not vanish behind the popup and pop back on close.
+ assert.match(css,/body\.detail-open::before,body\.detail-open::after\{\s*animation:none;opacity:var\(--edge-veil-frozen,0\)\}/);
+ assert.match(css,/body\.detail-open \.top-grabber\{\s*animation:none;opacity:var\(--edge-veil-frozen,0\);/);
+ // Opacity is captured from the veil before the scroll lock.
+ const capture=archive.indexOf("setProperty('--edge-veil-frozen'");
+ const lock=archive.indexOf('__lockScroll()',capture);
+ assert(capture>0&&lock>capture);
+ assert.match(archive,/getComputedStyle\(document\.body,'::before'\)\.opacity/);
+ assert.match(archive,/removeProperty\('--edge-veil-frozen'\)/);
+});
