@@ -57,7 +57,7 @@
   document.body.append(probe);vwCache=probe.getBoundingClientRect().width;probe.remove();
   return vwCache||innerWidth;
  }
- let stageBottomDoc=0,lastHeroWrite=-1,lastNavWidth=-1;
+ let stageBottomDoc=0,lastHeroWrite=-1,lastNavWidth=-1,lastVeil=-1;
  function measureStageBottom(){stageBottomDoc=stageEl.offsetTop+stageEl.offsetHeight;}
  function stepHero(){
   heroFrame=0;
@@ -95,7 +95,16 @@
   // the state caught up (2026-12-28 Yamashita). Freeze the
   // scroll-linked state at its pre-open values until unlock
   // restores the real scroll position and fires scroll again.
-  if(document.body?.classList.contains('detail-open'))return;
+  if(document.body?.classList.contains('detail-open')||document.body?.classList.contains('menu-open')||document.body?.classList.contains('request-open'))return;
+  // Scroll-edge veils/grabber: JS-driven opacity (v23). The
+  // old scroll(root) timeline + getComputedStyle freeze did
+  // not hold on iPhone Safari. Same ramp as before (38vh to
+  // 92vh); frozen automatically while a scroll lock is on
+  // because this function returns early above, so the edges
+  // behind the popup keep their pre-open look and closing
+  // reveals the identical state — no pop either way.
+  const veil=Math.max(0,Math.min(1,(scrollY-innerHeight*.38)/(innerHeight*.54)));
+  if(Math.abs(veil-lastVeil)>.001){lastVeil=veil;document.documentElement.style.setProperty('--edge-veil',veil.toFixed(3));document.documentElement.classList.toggle('edge-veils-on',veil>.01);}
   const nav=navEl,layout=nav.querySelector('.collection-layout');
   // Cached document position instead of getBoundingClientRect on
   // every scroll frame (forced layout while images load below).
@@ -201,7 +210,7 @@
   angle:i*Math.PI*2/objects.length+.18+(Math.random()-.5)*.24,
   radiusScale:.8+Math.random()*.44,depthScale:.72+Math.random()*.52,
   level:heights[i]+(Math.random()-.5)*.08,
-  roll:(Math.random()-.5)*48,yaw:(Math.random()-.5)*50,pitch:(Math.random()-.5)*24,
+  roll:0,yaw:0,pitch:0, // upright posters, no lean (2026-12-28 Yamashita)
   pace:.3+Math.random()*.22,y:0,mobility:item.classList.contains('is-poster')?1.3:item.classList.contains('is-framed')?.7:1,
   free:null,pose:null,disc:item.classList.contains('is-disc'),hover:makeSpring(),slide:makeSpring(),bob:makeSpring(),rock:makeSpring(),pitchSpring:makeSpring(),flourish:null,screenX:0,screenY:0,
   paper:item.classList.contains('is-poster')?new PosterSheet(item):null}));
@@ -258,12 +267,12 @@
   const breathe=reduced.matches?0:Math.sin(phase*.63)*.035;
   const pullX=pointer&&hover?Math.max(-1,Math.min(1,(pointer.x-m.screenX)/140)):0,pullY=pointer&&hover?Math.max(-1,Math.min(1,(pointer.y-m.screenY)/140)):0;
   const x=Math.sin(angle)*orbit.radius*(m.radiusScale+breathe)+(interactive?m.slide.value:0)+pullX*hover*14,z=Math.cos(angle)*orbit.radius*m.depthScale+hover*80;
-  const sway=reduced.matches?0:Math.sin(phase)*20+Math.cos(phase*.71)*8,tilt=reduced.matches?0:Math.sin(phase*.8)*6;
+  const sway=reduced.matches?0:Math.sin(phase)*20+Math.cos(phase*.71)*8;
   const screenY=Math.max(-orbit.height*.48,Math.min(orbit.height*.48,m.y+sway+(interactive?m.bob.value:0)-hover*8-flourish.lift));
   return {x:measuredWidth*.5+x*orbit.perspective/(orbit.perspective-z),y:orbit.height*.5+screenY,z,
-   yaw:angle*180/Math.PI+m.yaw+tilt*.7+pullX*hover*18+(m.disc?0:flourish.turn),
-   pitch:m.pitch+tilt+(interactive?m.pitchSpring.value:0)-pullY*hover*14,
-   roll:m.roll+tilt*.6+(interactive?m.rock.value:0)+(m.disc?flourish.turn:0),scale:1+hover*.07,gust:flourish.energy*750+hover*250};
+   yaw:angle*180/Math.PI+(m.disc?0:flourish.turn),
+   pitch:0,
+   roll:(m.disc?flourish.turn:0),scale:1+hover*.07,gust:flourish.energy*750+hover*250};
  }
  function paintObject(m,pose,layer,gust=0){
   const {yaw,pitch,roll,scale}=pose,z=Math.min(pose.z,orbit.perspective*.55),factor=(orbit.perspective-z)/orbit.perspective;
@@ -298,7 +307,7 @@
    const angle=Math.sin(m.i*2.4+.5)*.5,c=Math.cos(angle),s=Math.sin(angle);
    m.free.vx=clamp(m.free.vx+(dx*c-dy*s)/dt*gain*.24,-1100,1100);
    m.free.vy=clamp(m.free.vy+(dx*s+dy*c)/dt*gain*.24,-900,900);
-   m.free.spin=clamp(m.free.spin+dx*gain*.55,-140,140);
+   m.free.spin=0; // thrown posters stay upright
   }
  }
  function setHovered(item){
@@ -384,7 +393,7 @@
    for(const m of finished.model?[finished.model]:models)if(m.free)m.free.releasedAt=time;
    if(finished.model?.free){
     const f=finished.model.free,age=performance.now()-finished.last,velocity=event.type==='pointercancel'||age>120?0:Math.exp(-age/100);
-    f.vx=finished.vx*velocity;f.vy=finished.vy*velocity;f.spin=clamp(finished.vx*.09+finished.vy*.035,-140,140)*velocity;f.turn=clamp(finished.vx*.035,-70,70)*velocity;
+    f.vx=finished.vx*velocity;f.vy=finished.vy*velocity;f.spin=0;f.turn=clamp(finished.vx*.035,-70,70)*velocity;
    }
   }
   if(field.hasPointerCapture(event.pointerId))field.releasePointerCapture(event.pointerId);
@@ -415,7 +424,7 @@
     if(drag.model?.free&&drag.origin){
      const f=drag.model.free;
      f.x=clamp(drag.origin.x+dx,-measuredWidth*.2,measuredWidth*1.2);f.y=clamp(drag.origin.y+dy,-orbit.height*.2,orbit.height*1.2);
-     f.roll=drag.origin.roll+clamp(dx*.045-dy*.035,-28,28);f.pitch=drag.origin.pitch+clamp(dy*.035,-16,16);
+     f.roll=0;f.pitch=0;
     }else sweepObjects(moveX,moveY,dt,event.clientX,event.clientY+scrollY);
     hovered=null;nextSurprise=time+6;
     drag.vx=clamp(moveX/dt,-1100,1100);drag.vy=clamp(moveY/dt,-1100,1100);
