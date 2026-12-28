@@ -122,7 +122,19 @@ function openArchiveDialog(dialog,opener=document.activeElement){
  if(dialog.open)return;
  dialogOpeners.set(dialog,opener||document.activeElement);
  dialog.classList.remove('is-closing');
- if(dialog===detailDialog&&!detailLocked){detailLocked=true;document.documentElement.classList.add('detail-open');document.body.classList.add('detail-open');if(window.__lockScroll)window.__lockScroll();}
+ if(dialog===detailDialog&&!detailLocked){detailLocked=true;
+  // Freeze the scroll-edge veils/grabber at their pre-open
+  // opacity (2026-12-28 Yamashita: 「ポップアップ出ると裏の
+  // 上下の画面端までなるようにしてるとこが見えなくなって
+  // 閉じると出てくるから違和感」). Their opacity is driven
+  // by a scroll(root) timeline; the scroll lock fixes the body
+  // and collapses scrollY to 0, so the timeline rewound and
+  // the veils vanished behind the popup, then popped back on
+  // close. Capture the computed opacity before locking; the
+  // .detail-open rules in floating.css hold it (under the
+  // scrim, dimmed with the rest of the background).
+  try{document.body.style.setProperty('--edge-veil-frozen',getComputedStyle(document.body,'::before').opacity);}catch(_){}
+  document.documentElement.classList.add('detail-open');document.body.classList.add('detail-open');if(window.__lockScroll)window.__lockScroll();}
  if(dialog===detailDialog)enterDetailBarMode();dialog.showModal();dialog.scrollTop=0;
  if(dialog===detailDialog){const nav=document.querySelector('.central-nav');if(nav)nav.style.width=dialog.getBoundingClientRect().width+'px';}
 }
@@ -139,7 +151,7 @@ function closeArchiveDialog(dialog){
   // the restore landed (2026-12-28 Yamashita: 「ポップアップ
   // 閉じると、最初の画面が出てきたり、スクロールの画面が
   // ぐらついたりしてる」).
-  if(dialog===detailDialog&&detailLocked){detailLocked=false;document.documentElement.classList.remove('detail-open');document.body.classList.remove('detail-open');if(window.__unlockScroll)window.__unlockScroll();}
+  if(dialog===detailDialog&&detailLocked){detailLocked=false;document.documentElement.classList.remove('detail-open');document.body.classList.remove('detail-open');if(window.__unlockScroll)window.__unlockScroll();document.body.style.removeProperty('--edge-veil-frozen');}
   dialog.close();dialog.classList.remove('is-closing');if(dialog===detailDialog)finishDetailBarReturn();
   const opener=dialogOpeners.get(dialog);if(opener?.isConnected)opener.focus({preventScroll:true});
  };
